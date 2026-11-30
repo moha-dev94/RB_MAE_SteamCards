@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import com.ludotheque.data.local.entity.DuelResultEntity
+import com.ludotheque.domain.model.DuelRecord
 import kotlinx.coroutines.flow.Flow
 
 /** Accès à la table `duel_results` (historique des duels). */
@@ -13,7 +14,16 @@ interface DuelResultDao {
     @Insert
     suspend fun insertResult(result: DuelResultEntity)
 
-    /** Nombre de duels avec ce résultat ("WIN", "LOSS" ou "DRAW") : pour le bilan de l'accueil. */
-    @Query("SELECT COUNT(*) FROM duel_results WHERE outcome = :outcome")
-    fun observeCountByOutcome(outcome: String): Flow<Int>
+    /**
+     * Victoires et défaites en une seule requête, pour le bilan de l'accueil.
+     * COUNT(CASE ...) ne compte que les lignes qui correspondent, et vaut 0 si la table est vide.
+     */
+    @Query(
+        """
+        SELECT COUNT(CASE WHEN outcome = 'WIN' THEN 1 END) AS wins,
+               COUNT(CASE WHEN outcome = 'LOSS' THEN 1 END) AS losses
+        FROM duel_results
+        """,
+    )
+    fun observeDuelRecord(): Flow<DuelRecord>
 }

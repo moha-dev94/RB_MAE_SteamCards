@@ -65,6 +65,15 @@ class GameMappersTest {
     }
 
     @Test
+    fun htmlEntities_areDecoded() {
+        assertEquals("Tom & Jerry", decodeHtmlEntities("Tom &amp; Jerry"))
+        assertEquals("Le \"meilleur\" jeu", decodeHtmlEntities("Le &quot;meilleur&quot; jeu"))
+        assertEquals("C'est l'été", decodeHtmlEntities("C&#39;est l&#39;&#233;t&#xE9;")) // décimal et hexadécimal
+        assertEquals("&lt;", decodeHtmlEntities("&amp;lt;")) // pas de double décodage
+        assertEquals("Texte sans entité", decodeHtmlEntities("Texte sans entité"))
+    }
+
+    @Test
     fun storeJson_withSuccessFalse_hasNoData() {
         val storeResponse = """{"1":{"success":false}}"""
 

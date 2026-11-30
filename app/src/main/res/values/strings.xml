@@ -9,8 +9,6 @@
     <string name="tab_duel">Duel</string>
 
     <!-- Titres des écrans -->
-    <string name="screen_home">Accueil</string>
-    <string name="screen_shop">Boutique</string>
     <string name="screen_album">Album</string>
     <string name="screen_detail">Détail du jeu %1$d</string>
     <string name="screen_duel_setup">Préparation du duel</string>
@@ -26,6 +24,22 @@
     <!-- États de chargement et d'erreur -->
     <string name="loading">Chargement…</string>
     <string name="retry">Réessayer</string>
+
+    <!-- Accueil -->
+    <string name="home_coins">Pièces : %1$d</string>
+    <string name="home_card_count">Jeux dans l\'album : %1$d</string>
+    <string name="home_duel_record">Duels : %1$d victoires · %2$d défaites</string>
+    <string name="home_free_pack_available">Paquet gratuit du jour</string>
+    <string name="home_free_pack_taken">Paquet gratuit déjà pris aujourd\'hui</string>
+    <string name="home_catalog_error">Impossible de télécharger le catalogue Steam. Vérifie ta connexion Internet.</string>
+
+    <!-- Boutique -->
+    <string name="shop_open_free_pack">Ouvrir le paquet gratuit</string>
+    <string name="shop_buy_pack">Acheter un paquet (%1$d pièces)</string>
+    <string name="shop_hint">Choisis un paquet : 5 jeux Steam t\'attendent.</string>
+    <string name="shop_not_enough_coins">Pas assez de pièces pour acheter un paquet. Gagne des duels pour en obtenir.</string>
+    <string name="shop_free_pack_taken">Le paquet gratuit a déjà été pris aujourd\'hui. Reviens demain !</string>
+    <string name="shop_network_error">Impossible de récupérer les cartes sur Steam. Aucune pièce n\'a été débitée.</string>
 
     <!-- Écrans provisoires (phase 0) -->
     <string name="placeholder_coming_soon">Écran à construire dans une prochaine phase.</string>

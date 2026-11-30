@@ -16,11 +16,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ludotheque.R
 import com.ludotheque.ui.components.PlaceholderScreen
+import com.ludotheque.ui.home.HomeRoute
+import com.ludotheque.ui.shop.ShopRoute
 
 /**
  * Graphe de navigation de l'application : associe chaque route à son écran.
- * Phase 0 : les écrans sont provisoires (PlaceholderScreen), ils seront remplacés
- * par les vrais XxxRoute au fil des phases.
+ * Les écrans encore provisoires (PlaceholderScreen) seront remplacés par leur XxxRoute
+ * dans les phases suivantes.
  */
 @Composable
 fun AppNavHost() {
@@ -45,10 +47,10 @@ fun AppNavHost() {
             modifier = Modifier.padding(innerPadding),
         ) {
             composable(Routes.HOME) {
-                PlaceholderScreen(title = stringResource(R.string.screen_home))
+                HomeRoute(onOpenShop = { navigateToTab(navController, Routes.SHOP) })
             }
             composable(Routes.SHOP) {
-                PlaceholderScreen(title = stringResource(R.string.screen_shop))
+                ShopRoute()
             }
             composable(Routes.ALBUM) {
                 PlaceholderScreen(

@@ -20,6 +20,11 @@ object CardRules {
     /** Pièces données au joueur au tout premier lancement. */
     const val STARTING_COINS = 100
 
+    /** Prix d'un paquet acheté (en plus du paquet gratuit quotidien). */
+    const val PACK_PRICE = 100
+
+    const val CARDS_PER_PACK = 5
+
     /** Plus un jeu est populaire, plus sa carte est rare. */
     fun rarityForRank(popularityRank: Int): Rarity = when {
         popularityRank <= LEGENDARY_MAX_RANK -> Rarity.LEGENDARY
