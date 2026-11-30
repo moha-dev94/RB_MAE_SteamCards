@@ -16,6 +16,17 @@
     <string name="screen_duel_setup">Préparation du duel</string>
     <string name="screen_duel">Duel : %1$s</string>
 
+    <!-- Cartes -->
+    <string name="rarity_common">COMMUNE</string>
+    <string name="rarity_rare">RARE</string>
+    <string name="rarity_epic">ÉPIQUE</string>
+    <string name="rarity_legendary">LÉGENDAIRE</string>
+    <string name="card_power_label">PUISSANCE</string>
+
+    <!-- États de chargement et d'erreur -->
+    <string name="loading">Chargement…</string>
+    <string name="retry">Réessayer</string>
+
     <!-- Écrans provisoires (phase 0) -->
     <string name="placeholder_coming_soon">Écran à construire dans une prochaine phase.</string>
     <string name="placeholder_open_detail">Ouvrir une carte de test</string>

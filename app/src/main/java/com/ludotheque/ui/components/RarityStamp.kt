@@ -1,0 +1,67 @@
+package com.ludotheque.ui.components
+
+import androidx.annotation.StringRes
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.tooling.preview.PreviewLightDark
+import androidx.compose.ui.unit.dp
+import com.ludotheque.R
+import com.ludotheque.domain.model.Rarity
+import com.ludotheque.ui.theme.LudothequeTheme
+import com.ludotheque.ui.theme.rarityColor
+
+/**
+ * Tampon encré qui indique la rareté, comme sur une fiche de bibliothèque :
+ * un cadre et un texte de la couleur de la rareté, légèrement penchés.
+ */
+@Composable
+fun RarityStamp(rarity: Rarity, modifier: Modifier = Modifier) {
+    val inkColor = rarityColor(rarity)
+    Text(
+        text = stringResource(rarity.labelRes()),
+        color = inkColor,
+        style = MaterialTheme.typography.labelSmall,
+        fontWeight = FontWeight.Bold,
+        softWrap = false, // « LÉGENDAIRE » ne doit jamais passer sur deux lignes
+        modifier = modifier
+            .rotate(-8f)
+            // Fond « papier » : le tampon reste lisible même posé sur l'image du jeu.
+            .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp))
+            .border(width = 1.5.dp, color = inkColor, shape = RoundedCornerShape(4.dp))
+            .padding(horizontal = 6.dp, vertical = 2.dp),
+    )
+}
+
+/** Texte affiché sur le tampon (dans strings.xml, en français). */
+@StringRes
+private fun Rarity.labelRes(): Int = when (this) {
+    Rarity.COMMON -> R.string.rarity_common
+    Rarity.RARE -> R.string.rarity_rare
+    Rarity.EPIC -> R.string.rarity_epic
+    Rarity.LEGENDARY -> R.string.rarity_legendary
+}
+
+@PreviewLightDark
+@Composable
+private fun RarityStampPreview() {
+    LudothequeTheme {
+        Surface {
+            Column {
+                Rarity.entries.forEach { rarity ->
+                    RarityStamp(rarity, Modifier.padding(12.dp))
+                }
+            }
+        }
+    }
+}
