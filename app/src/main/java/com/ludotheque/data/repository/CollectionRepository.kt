@@ -1,11 +1,15 @@
 package com.ludotheque.data.repository
 
 import com.ludotheque.domain.model.GameCard
+import com.ludotheque.domain.model.OwnedCard
 import com.ludotheque.domain.model.PackPayment
 import kotlinx.coroutines.flow.Flow
 
 /** L'album du joueur et l'ouverture des paquets. */
 interface CollectionRepository {
+
+    /** Toutes les cartes possédées, de la plus populaire à la moins populaire. Fonctionne hors ligne. */
+    fun observeAlbum(): Flow<List<OwnedCard>>
 
     /** Nombre de jeux différents dans l'album. */
     fun observeCardCount(): Flow<Int>

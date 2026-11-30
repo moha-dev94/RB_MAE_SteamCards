@@ -1,5 +1,6 @@
 package com.ludotheque.data.mapper
 
+import com.ludotheque.data.local.entity.OwnedCardWithGame
 import com.ludotheque.data.remote.dto.SteamSpyGameDto
 import com.ludotheque.data.remote.dto.StoreAppDetailsDto
 import com.ludotheque.di.NetworkModule
@@ -62,6 +63,17 @@ class GameMappersTest {
         assertEquals(10, card.power) // aucun avis → puissance minimale
         assertEquals("Une description", card.shortDescription)
         assertEquals("https://exemple/header.jpg", card.headerImageUrl)
+    }
+
+    @Test
+    fun albumRow_toDomain_keepsQuantity() {
+        val game = SteamSpyGameDto(appid = 730, name = "Counter-Strike 2").toEntity(popularityRank = 2)
+
+        val ownedCard = OwnedCardWithGame(game = game, quantity = 3).toDomain()
+
+        assertEquals(730, ownedCard.card.appId)
+        assertEquals(Rarity.LEGENDARY, ownedCard.card.rarity)
+        assertEquals(3, ownedCard.quantity)
     }
 
     @Test

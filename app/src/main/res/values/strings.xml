@@ -9,8 +9,6 @@
     <string name="tab_duel">Duel</string>
 
     <!-- Titres des écrans -->
-    <string name="screen_album">Album</string>
-    <string name="screen_detail">Détail du jeu %1$d</string>
     <string name="screen_duel_setup">Préparation du duel</string>
     <string name="screen_duel">Duel : %1$s</string>
 
@@ -41,8 +39,19 @@
     <string name="shop_free_pack_taken">Le paquet gratuit a déjà été pris aujourd\'hui. Reviens demain !</string>
     <string name="shop_network_error">Impossible de récupérer les cartes sur Steam. Aucune pièce n\'a été débitée.</string>
 
+    <!-- Album -->
+    <string name="album_empty">Ton album est vide. Ouvre un paquet dans la Boutique pour obtenir tes premières cartes.</string>
+    <string name="album_no_card_for_filter">Aucune carte de cette rareté pour l\'instant.</string>
+    <string name="album_filter_all">Toutes</string>
+    <string name="album_duplicate_badge">x%1$d</string>
+
+    <!-- Détail -->
+    <string name="detail_owners">Propriétaires estimés (SteamSpy) : %1$s</string>
+    <string name="detail_no_description">Description indisponible.</string>
+    <string name="detail_open_steam">Voir sur Steam</string>
+    <string name="detail_not_found">Ce jeu est introuvable dans le catalogue.</string>
+
     <!-- Écrans provisoires (phase 0) -->
     <string name="placeholder_coming_soon">Écran à construire dans une prochaine phase.</string>
-    <string name="placeholder_open_detail">Ouvrir une carte de test</string>
     <string name="placeholder_start_duel">Lancer un duel de test</string>
 </resources>

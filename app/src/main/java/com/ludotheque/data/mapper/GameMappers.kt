@@ -1,8 +1,10 @@
 package com.ludotheque.data.mapper
 
 import com.ludotheque.data.local.entity.GameEntity
+import com.ludotheque.data.local.entity.OwnedCardWithGame
 import com.ludotheque.data.remote.dto.SteamSpyGameDto
 import com.ludotheque.domain.model.GameCard
+import com.ludotheque.domain.model.OwnedCard
 import com.ludotheque.domain.model.Rarity
 import com.ludotheque.domain.rules.CardRules
 
@@ -65,3 +67,6 @@ fun GameEntity.toDomain(): GameCard = GameCard(
     shortDescription = shortDescription,
     headerImageUrl = headerImageUrl,
 )
+
+/** Convertit une ligne de la jointure album (owned_cards + games) en carte de l'album. */
+fun OwnedCardWithGame.toDomain(): OwnedCard = OwnedCard(card = game.toDomain(), quantity = quantity)

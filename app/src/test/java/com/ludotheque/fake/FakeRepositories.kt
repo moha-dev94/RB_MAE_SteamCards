@@ -6,12 +6,14 @@ import com.ludotheque.data.repository.PaymentRefusedException
 import com.ludotheque.data.repository.PlayerRepository
 import com.ludotheque.domain.model.DuelRecord
 import com.ludotheque.domain.model.GameCard
+import com.ludotheque.domain.model.OwnedCard
 import com.ludotheque.domain.model.PackPayment
 import com.ludotheque.domain.model.Player
 import com.ludotheque.domain.model.Rarity
 import com.ludotheque.domain.rules.CardRules
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
 import java.io.IOException
 
 /*
@@ -33,20 +35,27 @@ class FakeCatalogRepository : CatalogRepository {
     var nextResult: Result<Unit> = Result.success(Unit)
     var syncCallCount = 0
 
+    /** Les jeux connus du faux catalogue, par appId. */
+    val games = MutableStateFlow<Map<Int, GameCard>>(emptyMap())
+
     override suspend fun syncCatalogIfNeeded(): Result<Unit> {
         syncCallCount++
         return nextResult
     }
+
+    override fun observeGame(appId: Int): Flow<GameCard?> = games.map { it[appId] }
 }
 
 /** Simule l'ouverture de paquet en appliquant les mêmes règles de paiement que la vraie base. */
 class FakeCollectionRepository(
     private val playerRepository: FakePlayerRepository,
 ) : CollectionRepository {
+    val album = MutableStateFlow<List<OwnedCard>>(emptyList())
     val cardCount = MutableStateFlow(0)
     var isNetworkAvailable = true
     val payments = mutableListOf<PackPayment>()
 
+    override fun observeAlbum(): Flow<List<OwnedCard>> = album
     override fun observeCardCount(): Flow<Int> = cardCount
 
     override suspend fun openPack(payment: PackPayment): Result<List<GameCard>> {
@@ -68,13 +77,13 @@ class FakeCollectionRepository(
     }
 }
 
-fun sampleCard(appId: Int, name: String = "Jeu $appId") = GameCard(
+fun sampleCard(appId: Int, name: String = "Jeu $appId", rarity: Rarity = Rarity.COMMON) = GameCard(
     appId = appId,
     name = name,
     developer = "Studio",
     owners = "",
     popularityRank = 500,
-    rarity = Rarity.COMMON,
+    rarity = rarity,
     power = 50,
     shortDescription = "Description de $name",
     headerImageUrl = null,

@@ -1,5 +1,8 @@
 package com.ludotheque.data.repository
 
+import com.ludotheque.domain.model.GameCard
+import kotlinx.coroutines.flow.Flow
+
 /**
  * Le catalogue des 1 000 jeux : le télécharge depuis SteamSpy et le garde dans Room.
  * Interface séparée de l'implémentation pour pouvoir écrire un faux repository dans les tests.
@@ -12,4 +15,7 @@ interface CatalogRepository {
      * s'il existe déjà un catalogue, le jeu continue avec l'ancien.
      */
     suspend fun syncCatalogIfNeeded(): Result<Unit>
+
+    /** Un jeu du catalogue, ou null s'il n'existe pas. Lu dans Room : fonctionne hors ligne. */
+    fun observeGame(appId: Int): Flow<GameCard?>
 }

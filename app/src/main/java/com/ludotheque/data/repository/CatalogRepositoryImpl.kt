@@ -3,8 +3,12 @@ package com.ludotheque.data.repository
 import com.ludotheque.data.local.dao.GameDao
 import com.ludotheque.data.local.dao.PlayerDao
 import com.ludotheque.data.local.entity.GameEntity
+import com.ludotheque.data.mapper.toDomain
 import com.ludotheque.data.mapper.toEntity
 import com.ludotheque.data.remote.SteamSpyApi
+import com.ludotheque.domain.model.GameCard
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
@@ -40,6 +44,9 @@ class CatalogRepositoryImpl @Inject constructor(
             failureOnlyIfNoCatalog(catalogIsEmpty, error) // le format du JSON a changé
         }
     }
+
+    override fun observeGame(appId: Int): Flow<GameCard?> =
+        gameDao.observeGame(appId).map { gameEntity -> gameEntity?.toDomain() }
 
     private suspend fun isCatalogOutdated(): Boolean {
         val lastSync = playerDao.getPlayer()?.lastCatalogSync ?: 0L

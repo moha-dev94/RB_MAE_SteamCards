@@ -8,6 +8,7 @@ import com.ludotheque.data.mapper.decodeHtmlEntities
 import com.ludotheque.data.mapper.toDomain
 import com.ludotheque.data.remote.SteamStoreApi
 import com.ludotheque.domain.model.GameCard
+import com.ludotheque.domain.model.OwnedCard
 import com.ludotheque.domain.model.PackPayment
 import com.ludotheque.domain.rules.CardRules
 import com.ludotheque.domain.rules.PackDrawer
@@ -15,6 +16,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
@@ -35,6 +37,9 @@ class CollectionRepositoryImpl @Inject constructor(
     private val clock: Clock,
     private val random: Random,
 ) : CollectionRepository {
+
+    override fun observeAlbum(): Flow<List<OwnedCard>> =
+        ownedCardDao.observeAlbum().map { rows -> rows.map { it.toDomain() } }
 
     override fun observeCardCount(): Flow<Int> = ownedCardDao.observeDistinctCardCount()
 

@@ -15,7 +15,9 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import com.ludotheque.R
+import com.ludotheque.ui.album.AlbumRoute
 import com.ludotheque.ui.components.PlaceholderScreen
+import com.ludotheque.ui.detail.DetailRoute
 import com.ludotheque.ui.home.HomeRoute
 import com.ludotheque.ui.shop.ShopRoute
 
@@ -53,18 +55,14 @@ fun AppNavHost() {
                 ShopRoute()
             }
             composable(Routes.ALBUM) {
-                PlaceholderScreen(
-                    title = stringResource(R.string.screen_album),
-                    actionLabel = stringResource(R.string.placeholder_open_detail),
-                    onAction = { navController.navigate(Routes.detail(appId = 730)) },
-                )
+                AlbumRoute(onCardClick = { appId -> navController.navigate(Routes.detail(appId)) })
             }
             composable(
                 route = Routes.DETAIL,
+                // L'argument est typé : DetailViewModel le lit en Int dans son SavedStateHandle.
                 arguments = listOf(navArgument(Routes.ARG_APP_ID) { type = NavType.IntType }),
-            ) { backStackEntry ->
-                val appId = backStackEntry.arguments?.getInt(Routes.ARG_APP_ID) ?: 0
-                PlaceholderScreen(title = stringResource(R.string.screen_detail, appId))
+            ) {
+                DetailRoute()
             }
             composable(Routes.DUEL_SETUP) {
                 PlaceholderScreen(

@@ -29,7 +29,7 @@ import com.ludotheque.ui.theme.rarityColor
 fun RarityStamp(rarity: Rarity, modifier: Modifier = Modifier) {
     val inkColor = rarityColor(rarity)
     Text(
-        text = stringResource(rarity.labelRes()),
+        text = stringResource(rarityLabelRes(rarity)),
         color = inkColor,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
@@ -43,9 +43,9 @@ fun RarityStamp(rarity: Rarity, modifier: Modifier = Modifier) {
     )
 }
 
-/** Texte affiché sur le tampon (dans strings.xml, en français). */
+/** Nom d'une rareté (dans strings.xml, en français) : sert au tampon et aux filtres de l'album. */
 @StringRes
-private fun Rarity.labelRes(): Int = when (this) {
+fun rarityLabelRes(rarity: Rarity): Int = when (rarity) {
     Rarity.COMMON -> R.string.rarity_common
     Rarity.RARE -> R.string.rarity_rare
     Rarity.EPIC -> R.string.rarity_epic
