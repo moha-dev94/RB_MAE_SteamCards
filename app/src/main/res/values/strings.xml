@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Ludothèque</string>
+
+    <!-- Barre de navigation -->
+    <string name="tab_home">Accueil</string>
+    <string name="tab_shop">Boutique</string>
+    <string name="tab_album">Album</string>
+    <string name="tab_duel">Duel</string>
+
+    <!-- Titres des écrans -->
+    <string name="screen_home">Accueil</string>
+    <string name="screen_shop">Boutique</string>
+    <string name="screen_album">Album</string>
+    <string name="screen_detail">Détail du jeu %1$d</string>
+    <string name="screen_duel_setup">Préparation du duel</string>
+    <string name="screen_duel">Duel : %1$s</string>
+
+    <!-- Écrans provisoires (phase 0) -->
+    <string name="placeholder_coming_soon">Écran à construire dans une prochaine phase.</string>
+    <string name="placeholder_open_detail">Ouvrir une carte de test</string>
+    <string name="placeholder_start_duel">Lancer un duel de test</string>
+</resources>
