@@ -48,6 +48,8 @@ class CatalogRepositoryImpl @Inject constructor(
     override fun observeGame(appId: Int): Flow<GameCard?> =
         gameDao.observeGame(appId).map { gameEntity -> gameEntity?.toDomain() }
 
+    override suspend fun getCatalog(): List<GameCard> = gameDao.getAllGames().map { it.toDomain() }
+
     private suspend fun isCatalogOutdated(): Boolean {
         val lastSync = playerDao.getPlayer()?.lastCatalogSync ?: 0L
         return clock.millis() - lastSync > CATALOG_MAX_AGE_MILLIS

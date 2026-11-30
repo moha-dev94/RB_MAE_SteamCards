@@ -5,7 +5,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.res.stringResource
 import androidx.navigation.NavController
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -14,17 +13,16 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
-import com.ludotheque.R
 import com.ludotheque.ui.album.AlbumRoute
-import com.ludotheque.ui.components.PlaceholderScreen
 import com.ludotheque.ui.detail.DetailRoute
+import com.ludotheque.ui.duel.DuelRoute
+import com.ludotheque.ui.duelsetup.DuelSetupRoute
 import com.ludotheque.ui.home.HomeRoute
 import com.ludotheque.ui.shop.ShopRoute
 
 /**
  * Graphe de navigation de l'application : associe chaque route à son écran.
- * Les écrans encore provisoires (PlaceholderScreen) seront remplacés par leur XxxRoute
- * dans les phases suivantes.
+ * Chaque écran reçoit des lambdas (onCardClick, onBack…) : c'est ici seulement qu'on navigue.
  */
 @Composable
 fun AppNavHost() {
@@ -65,15 +63,10 @@ fun AppNavHost() {
                 DetailRoute()
             }
             composable(Routes.DUEL_SETUP) {
-                PlaceholderScreen(
-                    title = stringResource(R.string.screen_duel_setup),
-                    actionLabel = stringResource(R.string.placeholder_start_duel),
-                    onAction = { navController.navigate(Routes.duel(listOf(730, 570, 440))) },
-                )
+                DuelSetupRoute(onStartDuel = { teamAppIds -> navController.navigate(Routes.duel(teamAppIds)) })
             }
-            composable(Routes.DUEL) { backStackEntry ->
-                val appIds = backStackEntry.arguments?.getString(Routes.ARG_APP_IDS).orEmpty()
-                PlaceholderScreen(title = stringResource(R.string.screen_duel, appIds))
+            composable(Routes.DUEL) {
+                DuelRoute(onBack = { navController.popBackStack() })
             }
         }
     }

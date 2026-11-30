@@ -1,8 +1,12 @@
 package com.ludotheque.data.repository
 
+import com.ludotheque.data.local.TransactionRunner
 import com.ludotheque.data.local.dao.DuelResultDao
 import com.ludotheque.data.local.dao.PlayerDao
+import com.ludotheque.data.local.entity.DuelResultEntity
+import com.ludotheque.domain.model.DuelOutcome
 import com.ludotheque.domain.model.DuelRecord
+import com.ludotheque.domain.model.DuelState
 import com.ludotheque.domain.model.Player
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.filterNotNull
@@ -14,6 +18,7 @@ import javax.inject.Inject
 class PlayerRepositoryImpl @Inject constructor(
     private val playerDao: PlayerDao,
     private val duelResultDao: DuelResultDao,
+    private val transactionRunner: TransactionRunner,
     private val clock: Clock,
 ) : PlayerRepository {
 
@@ -29,4 +34,20 @@ class PlayerRepositoryImpl @Inject constructor(
             }
 
     override fun observeDuelRecord(): Flow<DuelRecord> = duelResultDao.observeDuelRecord()
+
+    override suspend fun saveDuelResult(finalState: DuelState, outcome: DuelOutcome, coinsEarned: Int) {
+        // Transaction : impossible d'avoir les pièces sans la ligne d'historique (ou l'inverse).
+        transactionRunner.runInTransaction {
+            playerDao.addCoins(coinsEarned)
+            duelResultDao.insertResult(
+                DuelResultEntity(
+                    playerScore = finalState.playerScore,
+                    computerScore = finalState.computerScore,
+                    outcome = outcome.name,
+                    coinsEarned = coinsEarned,
+                    playedAt = clock.millis(),
+                ),
+            )
+        }
+    }
 }

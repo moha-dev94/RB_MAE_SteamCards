@@ -4,7 +4,9 @@ import com.ludotheque.data.repository.CatalogRepository
 import com.ludotheque.data.repository.CollectionRepository
 import com.ludotheque.data.repository.PaymentRefusedException
 import com.ludotheque.data.repository.PlayerRepository
+import com.ludotheque.domain.model.DuelOutcome
 import com.ludotheque.domain.model.DuelRecord
+import com.ludotheque.domain.model.DuelState
 import com.ludotheque.domain.model.GameCard
 import com.ludotheque.domain.model.OwnedCard
 import com.ludotheque.domain.model.PackPayment
@@ -26,8 +28,16 @@ class FakePlayerRepository : PlayerRepository {
     val player = MutableStateFlow(Player(coins = CardRules.STARTING_COINS, isFreePackAvailable = true))
     val duelRecord = MutableStateFlow(DuelRecord(wins = 0, losses = 0))
 
+    /** Les résultats enregistrés, pour que le test vérifie ce que le ViewModel a sauvegardé. */
+    val savedDuels = mutableListOf<Pair<DuelState, DuelOutcome>>()
+
     override fun observePlayer(): Flow<Player> = player
     override fun observeDuelRecord(): Flow<DuelRecord> = duelRecord
+
+    override suspend fun saveDuelResult(finalState: DuelState, outcome: DuelOutcome, coinsEarned: Int) {
+        savedDuels += finalState to outcome
+        player.value = player.value.copy(coins = player.value.coins + coinsEarned)
+    }
 }
 
 class FakeCatalogRepository : CatalogRepository {
@@ -44,6 +54,8 @@ class FakeCatalogRepository : CatalogRepository {
     }
 
     override fun observeGame(appId: Int): Flow<GameCard?> = games.map { it[appId] }
+
+    override suspend fun getCatalog(): List<GameCard> = games.value.values.toList()
 }
 
 /** Simule l'ouverture de paquet en appliquant les mêmes règles de paiement que la vraie base. */
@@ -77,14 +89,19 @@ class FakeCollectionRepository(
     }
 }
 
-fun sampleCard(appId: Int, name: String = "Jeu $appId", rarity: Rarity = Rarity.COMMON) = GameCard(
+fun sampleCard(
+    appId: Int,
+    name: String = "Jeu $appId",
+    rarity: Rarity = Rarity.COMMON,
+    power: Int = 50,
+) = GameCard(
     appId = appId,
     name = name,
     developer = "Studio",
     owners = "",
     popularityRank = 500,
     rarity = rarity,
-    power = 50,
+    power = power,
     shortDescription = "Description de $name",
     headerImageUrl = null,
 )

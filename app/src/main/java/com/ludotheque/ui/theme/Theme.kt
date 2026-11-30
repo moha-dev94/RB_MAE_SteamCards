@@ -16,7 +16,13 @@ private val LightColors = lightColorScheme(
     onBackground = InkBlack,
     surface = CardOffWhite,
     onSurface = InkBlack,
-    surfaceContainer = CardOffWhite, // couleur de la barre de navigation
+    // Les « surfaceContainer » colorent la barre de navigation, les boîtes de dialogue, les menus…
+    // Sans elles, Material 3 garde ses teintes violettes par défaut.
+    surfaceContainerLowest = CardOffWhite,
+    surfaceContainerLow = CardOffWhite,
+    surfaceContainer = CardOffWhite,
+    surfaceContainerHigh = CardOffWhite,
+    surfaceContainerHighest = CardOffWhite,
     outline = PencilGrey,
 )
 
@@ -29,7 +35,11 @@ private val DarkColors = darkColorScheme(
     onBackground = CreamText,
     surface = CardSlate,
     onSurface = CreamText,
+    surfaceContainerLowest = CardSlate,
+    surfaceContainerLow = CardSlate,
     surfaceContainer = CardSlate,
+    surfaceContainerHigh = CardSlate,
+    surfaceContainerHighest = CardSlate,
     outline = SlateBorder,
 )
 

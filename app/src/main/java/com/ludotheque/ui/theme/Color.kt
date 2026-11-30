@@ -19,3 +19,7 @@ val CreamText = Color(0xFFEDE6D8)       // texte
 val StampRedSoft = Color(0xFFE06A5C)    // accent adouci, lisible sur fond sombre
 val StampRedDeep = Color(0xFF4A2F2E)    // fond de l'onglet sélectionné
 val SlateBorder = Color(0xFF3A4152)     // bordures fines
+
+// Retour du duel : vert pour la bonne réponse (la mauvaise utilise la couleur d'erreur du thème).
+val CorrectGreen = Color(0xFF2E7D32)
+val CorrectGreenLight = Color(0xFF81C784) // version claire, lisible sur fond sombre

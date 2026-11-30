@@ -18,4 +18,7 @@ interface CatalogRepository {
 
     /** Un jeu du catalogue, ou null s'il n'existe pas. Lu dans Room : fonctionne hors ligne. */
     fun observeGame(appId: Int): Flow<GameCard?>
+
+    /** Tout le catalogue, lu une fois : sert à l'équipe de l'ordinateur et aux leurres du duel. */
+    suspend fun getCatalog(): List<GameCard>
 }

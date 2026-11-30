@@ -8,10 +8,6 @@
     <string name="tab_album">Album</string>
     <string name="tab_duel">Duel</string>
 
-    <!-- Titres des écrans -->
-    <string name="screen_duel_setup">Préparation du duel</string>
-    <string name="screen_duel">Duel : %1$s</string>
-
     <!-- Cartes -->
     <string name="rarity_common">COMMUNE</string>
     <string name="rarity_rare">RARE</string>
@@ -26,7 +22,7 @@
     <!-- Accueil -->
     <string name="home_coins">Pièces : %1$d</string>
     <string name="home_card_count">Jeux dans l\'album : %1$d</string>
-    <string name="home_duel_record">Duels : %1$d victoires · %2$d défaites</string>
+    <string name="home_duel_record">Victoires : %1$d · Défaites : %2$d</string>
     <string name="home_free_pack_available">Paquet gratuit du jour</string>
     <string name="home_free_pack_taken">Paquet gratuit déjà pris aujourd\'hui</string>
     <string name="home_catalog_error">Impossible de télécharger le catalogue Steam. Vérifie ta connexion Internet.</string>
@@ -51,7 +47,23 @@
     <string name="detail_open_steam">Voir sur Steam</string>
     <string name="detail_not_found">Ce jeu est introuvable dans le catalogue.</string>
 
-    <!-- Écrans provisoires (phase 0) -->
-    <string name="placeholder_coming_soon">Écran à construire dans une prochaine phase.</string>
-    <string name="placeholder_start_duel">Lancer un duel de test</string>
+    <!-- Préparation du duel -->
+    <string name="duel_setup_need_cards">Il te faut au moins %1$d jeux dans l\'album pour lancer un duel. Ouvre des paquets dans la Boutique.</string>
+    <string name="duel_setup_hint">Choisis %1$d cartes : tu devras reconnaître ces jeux à partir de leur description.</string>
+    <string name="duel_setup_team">Équipe : %1$d / %2$d · Puissance totale : %3$d</string>
+    <string name="duel_setup_start">Lancer le duel</string>
+
+    <!-- Duel -->
+    <string name="duel_player_score">Toi : %1$d</string>
+    <string name="duel_computer_score">Ordinateur : %1$d</string>
+    <string name="duel_question_number">Question %1$d / %2$d</string>
+    <string name="duel_question_prompt">Quel jeu correspond à cette description ?</string>
+    <string name="duel_no_description">(description indisponible)</string>
+    <string name="duel_invalid_team">Cette équipe n\'est plus valide. Reviens à la préparation du duel.</string>
+    <string name="duel_win">Victoire !</string>
+    <string name="duel_loss">Défaite</string>
+    <string name="duel_draw">Égalité</string>
+    <string name="duel_result_message">Score : %1$d à %2$d.\nTu gagnes %3$d pièces.</string>
+    <string name="duel_replay">Rejouer</string>
+    <string name="duel_back">Retour</string>
 </resources>
