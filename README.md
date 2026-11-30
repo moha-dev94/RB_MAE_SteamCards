@@ -32,7 +32,11 @@ MVVM : écrans Compose → ViewModels (`StateFlow`) → repositories → API (Re
 | Dossier | Rôle |
 | --- | --- |
 | `data/local` | Base Room : `entity/` (tables), `dao/` (requêtes), `LudothequeDatabase` |
-| `di` | Modules Hilt : comment fabriquer la base et les DAO |
+| `data/remote` | API Retrofit (`SteamSpyApi`, `SteamStoreApi`) et leurs `dto/` (JSON) |
+| `data/mapper` | Conversions DTO → Entity → modèle métier |
+| `data/repository` | Seule couche qui touche aux API et aux DAO ; renvoie des `Result` |
+| `domain` | Kotlin pur : `model/` (GameCard, Rarity) et `rules/` (CardRules) |
+| `di` | Modules Hilt : base, réseau, repositories |
 | `ui/navigation` | Routes, barre du bas, graphe de navigation |
 | `ui/theme` | Couleurs clair / sombre, typographie |
 | `ui/components` | Composables réutilisables |

@@ -2,6 +2,7 @@ plugins {
     // AGP 9 compile le Kotlin lui-même : plus besoin du plugin "kotlin-android".
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization) // lit le JSON des API dans nos data class
     alias(libs.plugins.ksp) // génère le code de Room et de Hilt
     alias(libs.plugins.hilt)
 }
@@ -52,7 +53,14 @@ dependencies {
     implementation(libs.room.ktx) // database.withTransaction { }
     ksp(libs.room.compiler)
 
+    implementation(libs.retrofit)
+    implementation(libs.retrofit.converter.kotlinx.serialization)
+    implementation(libs.okhttp)
+    implementation(libs.kotlinx.serialization.json)
+
     testImplementation(libs.junit)
+    testImplementation(libs.mockito.kotlin)
+    testImplementation(libs.kotlinx.coroutines.test)
 
     androidTestImplementation(libs.androidx.test.ext.junit)
     androidTestImplementation(libs.androidx.test.runner)

@@ -26,6 +26,7 @@ object DatabaseModule {
     @Singleton // ouvrir la base coûte cher : on ne le fait qu'une fois
     fun provideDatabase(@ApplicationContext context: Context): LudothequeDatabase =
         Room.databaseBuilder(context, LudothequeDatabase::class.java, LudothequeDatabase.DATABASE_NAME)
+            .addCallback(LudothequeDatabase.createPlayerOnFirstLaunch)
             // Développement uniquement : si le schéma change, la base est effacée au lieu de planter.
             // Avant une vraie mise en production, il faudrait écrire des Migration.
             .fallbackToDestructiveMigration(dropAllTables = true)

@@ -4,7 +4,6 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.ludotheque.data.local.entity.GameEntity
-import com.ludotheque.data.local.entity.PlayerEntity
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -28,7 +27,7 @@ class LudothequeDatabaseTest {
         database = Room.inMemoryDatabaseBuilder(
             ApplicationProvider.getApplicationContext(),
             LudothequeDatabase::class.java,
-        ).build()
+        ).addCallback(LudothequeDatabase.createPlayerOnFirstLaunch).build()
     }
 
     @After
@@ -50,9 +49,15 @@ class LudothequeDatabaseTest {
     }
 
     @Test
+    fun newDatabase_startsWithOnePlayerAndStartingCoins() = runTest {
+        val player = database.playerDao().getPlayer()
+        assertEquals(100, player?.coins)
+        assertEquals(null, player?.lastFreePackDay)
+    }
+
+    @Test
     fun spendCoins_refusesWhenBalanceIsTooLow() = runTest {
         val playerDao = database.playerDao()
-        playerDao.insertIfAbsent(PlayerEntity(coins = 100, lastFreePackDay = null, lastCatalogSync = 0L))
 
         assertEquals(1, playerDao.spendCoins(100))
         assertEquals(0, playerDao.spendCoins(100))
@@ -62,7 +67,6 @@ class LudothequeDatabaseTest {
     @Test
     fun freePack_canBeTakenOnlyOncePerDay() = runTest {
         val playerDao = database.playerDao()
-        playerDao.insertIfAbsent(PlayerEntity(coins = 100, lastFreePackDay = null, lastCatalogSync = 0L))
 
         assertEquals(1, playerDao.takeFreePack(today = "2026-11-30"))
         assertEquals(0, playerDao.takeFreePack(today = "2026-11-30"))
