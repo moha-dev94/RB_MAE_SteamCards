@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<!-- tools:locale="fr" : Lint vérifie l'orthographe en français (sinon « attendent » passe pour une faute). -->
+<resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
     <string name="app_name">Ludothèque</string>
 
     <!-- Barre de navigation -->
@@ -27,9 +28,12 @@
     <string name="home_free_pack_taken">Paquet gratuit déjà pris aujourd\'hui</string>
     <string name="home_catalog_error">Impossible de télécharger le catalogue Steam. Vérifie ta connexion Internet.</string>
 
+    <!-- tools:ignore="PluralsCandidate" : ces nombres valent toujours 2 ou plus (3 cartes, 30 ou 100 pièces),
+         le pluriel est donc toujours juste. -->
+
     <!-- Boutique -->
     <string name="shop_open_free_pack">Ouvrir le paquet gratuit</string>
-    <string name="shop_buy_pack">Acheter un paquet (%1$d pièces)</string>
+    <string name="shop_buy_pack" tools:ignore="PluralsCandidate">Acheter un paquet (%1$d pièces)</string>
     <string name="shop_hint">Choisis un paquet : 5 jeux Steam t\'attendent.</string>
     <string name="shop_not_enough_coins">Pas assez de pièces pour acheter un paquet. Gagne des duels pour en obtenir.</string>
     <string name="shop_free_pack_taken">Le paquet gratuit a déjà été pris aujourd\'hui. Reviens demain !</string>
@@ -48,8 +52,8 @@
     <string name="detail_not_found">Ce jeu est introuvable dans le catalogue.</string>
 
     <!-- Préparation du duel -->
-    <string name="duel_setup_need_cards">Il te faut au moins %1$d jeux dans l\'album pour lancer un duel. Ouvre des paquets dans la Boutique.</string>
-    <string name="duel_setup_hint">Choisis %1$d cartes : tu devras reconnaître ces jeux à partir de leur description.</string>
+    <string name="duel_setup_need_cards" tools:ignore="PluralsCandidate">Il te faut au moins %1$d jeux dans l\'album pour lancer un duel. Ouvre des paquets dans la Boutique.</string>
+    <string name="duel_setup_hint" tools:ignore="PluralsCandidate">Choisis %1$d cartes : tu devras reconnaître ces jeux à partir de leur description.</string>
     <string name="duel_setup_team">Équipe : %1$d / %2$d · Puissance totale : %3$d</string>
     <string name="duel_setup_start">Lancer le duel</string>
 
@@ -63,7 +67,7 @@
     <string name="duel_win">Victoire !</string>
     <string name="duel_loss">Défaite</string>
     <string name="duel_draw">Égalité</string>
-    <string name="duel_result_message">Score : %1$d à %2$d.\nTu gagnes %3$d pièces.</string>
+    <string name="duel_result_message" tools:ignore="PluralsCandidate">Score : %1$d à %2$d.\nTu gagnes %3$d pièces.</string>
     <string name="duel_replay">Rejouer</string>
     <string name="duel_back">Retour</string>
 </resources>

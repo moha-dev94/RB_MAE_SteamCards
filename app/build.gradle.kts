@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization) // lit le JSON des API dans nos data class
     alias(libs.plugins.ksp) // génère le code de Room et de Hilt
     alias(libs.plugins.hilt)
+    jacoco // rapport de couverture des tests (tâche jacocoTestReport en bas du fichier)
 }
 
 android {
@@ -30,6 +31,55 @@ android {
 
     buildFeatures {
         compose = true
+    }
+
+    buildTypes {
+        debug {
+            // Mesure quelles lignes sont exécutées par les tests unitaires (fichier .exec lu par JaCoCo).
+            enableUnitTestCoverage = true
+        }
+    }
+
+    testCoverage {
+        jacocoVersion = libs.versions.jacoco.get()
+    }
+}
+
+jacoco {
+    toolVersion = libs.versions.jacoco.get()
+}
+
+/**
+ * ./gradlew jacocoTestReport → rapport HTML dans app/build/reports/jacoco/jacocoTestReport/html/index.html
+ * On exclut le code généré (Hilt, Room…), les écrans Compose (*Screen.kt) et le thème :
+ * ils ne contiennent pas de logique testable par des tests unitaires.
+ */
+tasks.register<JacocoReport>("jacocoTestReport") {
+    group = "verification"
+    description = "Rapport de couverture des tests unitaires (variante debug)."
+    dependsOn("testDebugUnitTest")
+
+    val excludedClasses = listOf(
+        // Code généré par Android, Hilt, Room et Compose
+        "**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*",
+        "**/*_Factory*", "**/*_Impl*", "**/*_MembersInjector*", "**/*_HiltModules*",
+        "**/Hilt_*", "**/*_GeneratedInjector*", "**/hilt_aggregated_deps/**", "**/dagger/**",
+        "**/ComposableSingletons*",
+        // Écrans Compose et thème
+        "**/*ScreenKt*", "**/ui/theme/**",
+    )
+    classDirectories.setFrom(
+        fileTree(layout.buildDirectory.dir("intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes")) {
+            exclude(excludedClasses)
+        },
+    )
+    sourceDirectories.setFrom(files("src/main/java"))
+    executionData.setFrom(
+        layout.buildDirectory.file("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec"),
+    )
+    reports {
+        html.required = true
+        xml.required = true
     }
 }
 

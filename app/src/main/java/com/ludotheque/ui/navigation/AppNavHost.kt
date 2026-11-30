@@ -66,7 +66,8 @@ fun AppNavHost() {
                 DuelSetupRoute(onStartDuel = { teamAppIds -> navController.navigate(Routes.duel(teamAppIds)) })
             }
             composable(Routes.DUEL) {
-                DuelRoute(onBack = { navController.popBackStack() })
+                // Retour précis vers la préparation : un double clic sur « Retour » ne remonte pas deux écrans.
+                DuelRoute(onBack = { navController.popBackStack(Routes.DUEL_SETUP, inclusive = false) })
             }
         }
     }
