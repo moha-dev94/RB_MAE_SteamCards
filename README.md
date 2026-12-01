@@ -125,7 +125,7 @@ Chaque requête porte l'en-tête `User-Agent: Ludotheque/1.0 (projet etudiant)`.
 | **Room** | Cache hors ligne, requêtes vérifiées à la compilation, `Flow` qui met l'écran à jour tout seul, transactions. |
 | **Transactions « tout ou rien »** | Ouverture de paquet et fin de duel : jamais de pièces débitées sans cartes, ni de pièces sans historique. |
 | **Retrofit + OkHttp + kotlinx.serialization** | Appels `suspend` lisibles, un seul client partagé, JSON lu dans des data class. |
-| **Coroutines (`async` / `awaitAll`)** | Les 5 fiches du Store sont demandées en parallèle. |
+| **Coroutines (`suspend`)** | Le réseau et la base ne bloquent pas l'écran ; les fiches du Store sont demandées une par une. |
 | **Coil** | Chargement et cache des images de cartes en une ligne (`AsyncImage`). |
 | **`Clock` et `Random` injectés** | Les tests fixent la date et le hasard : un duel se rejoue à l'identique. |
 | **Fakes plutôt que mocks pour les ViewModels** | Un faux repository en mémoire se lit comme du code normal ; Mockito sert pour les API et les DAO. |
