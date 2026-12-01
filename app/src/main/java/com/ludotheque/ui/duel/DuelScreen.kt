@@ -98,7 +98,7 @@ fun DuelScreen(
 private fun ScoreBoard(uiState: DuelUiState) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = stringResource(R.string.duel_question_number, uiState.questionNumber, DuelEngine.QUESTION_COUNT),
+            text = stringResource(R.string.duel_question_number, uiState.questionNumber, DuelEngine.NB_QUESTIONS),
             style = MaterialTheme.typography.labelLarge,
         )
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {

@@ -21,7 +21,7 @@ class DuelEngineTest {
         val newState = DuelEngine.playRound(DuelState(), question, "Hades", computerTeam, Random(0))
 
         assertEquals(95, newState.playerScore)
-        assertEquals(1, newState.answeredQuestions)
+        assertEquals(1, newState.nbAnsweredQuestions)
     }
 
     @Test

@@ -13,7 +13,7 @@ import kotlin.random.Random
 object DuelEngine {
 
     const val TEAM_SIZE = 3
-    const val QUESTION_COUNT = 5
+    const val NB_QUESTIONS = 5
     const val WIN_REWARD = 100
     const val DRAW_OR_LOSS_REWARD = 30
 
@@ -38,11 +38,11 @@ object DuelEngine {
         return state.copy(
             playerScore = state.playerScore + playerPoints,
             computerScore = state.computerScore + computerPoints,
-            answeredQuestions = state.answeredQuestions + 1,
+            nbAnsweredQuestions = state.nbAnsweredQuestions + 1,
         )
     }
 
-    fun isFinished(state: DuelState): Boolean = state.answeredQuestions >= QUESTION_COUNT
+    fun isFinished(state: DuelState): Boolean = state.nbAnsweredQuestions >= NB_QUESTIONS
 
     fun outcomeOf(state: DuelState): DuelOutcome = when {
         state.playerScore > state.computerScore -> DuelOutcome.WIN

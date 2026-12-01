@@ -12,7 +12,7 @@ interface CollectionRepository {
     fun observeAlbum(): Flow<List<OwnedCard>>
 
     /** Nombre de jeux différents dans l'album. */
-    fun observeCardCount(): Flow<Int>
+    fun observeNbCards(): Flow<Int>
 
     /**
      * Ouvre un paquet de 5 cartes et l'ajoute à l'album.

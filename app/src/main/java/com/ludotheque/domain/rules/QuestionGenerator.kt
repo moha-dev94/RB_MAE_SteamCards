@@ -7,7 +7,7 @@ import kotlin.random.Random
 /** Fabrique les questions du duel à partir des cartes du joueur. Kotlin pur, donc facile à tester. */
 object QuestionGenerator {
 
-    const val CHOICE_COUNT = 4
+    const val NB_CHOICES = 4
     const val NAME_MASK = "_____"
 
     /**
@@ -41,7 +41,7 @@ object QuestionGenerator {
         val catalogNames = catalog.map { it.name }.distinct()
             .filter { it != answer.name && it !in albumNames }
             .shuffled(random)
-        return (albumNames + catalogNames).take(CHOICE_COUNT - 1)
+        return (albumNames + catalogNames).take(NB_CHOICES - 1)
     }
 
     /**
@@ -56,8 +56,7 @@ object QuestionGenerator {
         val fullNames = listOf(gameName, gameName.substringBefore(":"))
             .map { it.trim() }
             .filter { it.length >= 3 }
-            .distinct()
-            .sortedByDescending { it.length } // le nom complet d'abord, sinon il resterait « _____: Relink »
+            .distinct() // le nom complet reste en premier, sinon il resterait « _____: Relink »
         val importantWords = gameName.split(" ", ":")
             .filter { word -> word.length >= 4 && !word.all { it.isDigit() } } // ni « of », ni « 2 »
         var maskedDescription = description

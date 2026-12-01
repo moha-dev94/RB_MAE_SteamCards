@@ -54,7 +54,7 @@ class ShopViewModel @Inject constructor(
 
     /** Le dernier mode de paiement tenté, pour que « Réessayer » refasse la même chose. */
     private var lastPayment: PackPayment? = null
-    private var openedPackCount = 0
+    private var nbOpenedPacks = 0
 
     init {
         viewModelScope.launch {
@@ -96,8 +96,8 @@ class ShopViewModel @Inject constructor(
             val result = collectionRepository.openPack(payment)
             val cards = result.getOrNull()
             if (cards != null) {
-                openedPackCount++
-                _uiState.update { it.copy(packState = PackState.Opened(cards, packNumber = openedPackCount)) }
+                nbOpenedPacks++
+                _uiState.update { it.copy(packState = PackState.Opened(cards, packNumber = nbOpenedPacks)) }
             } else {
                 showErrorFor(result.exceptionOrNull(), payment)
             }
@@ -105,11 +105,11 @@ class ShopViewModel @Inject constructor(
     }
 
     /** Traduit l'erreur du repository en message pour le joueur. */
-    private fun showErrorFor(error: Throwable?, payment: PackPayment) {
+    private fun showErrorFor(e: Throwable?, payment: PackPayment) {
         when {
-            error is PaymentRefusedException && payment == PackPayment.FREE ->
+            e is PaymentRefusedException && payment == PackPayment.FREE ->
                 showError(R.string.shop_free_pack_taken, canRetry = false)
-            error is PaymentRefusedException ->
+            e is PaymentRefusedException ->
                 showError(R.string.shop_not_enough_coins, canRetry = false)
             else -> showError(R.string.shop_network_error, canRetry = true)
         }

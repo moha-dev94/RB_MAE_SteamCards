@@ -65,7 +65,7 @@ class DuelViewModelTest {
         advanceUntilIdle()
 
         var expectedPlayerScore = 0
-        repeat(DuelEngine.QUESTION_COUNT) { index ->
+        repeat(DuelEngine.NB_QUESTIONS) { index ->
             assertEquals(index + 1, viewModel.uiState.value.questionNumber)
             expectedPlayerScore += answer(viewModel, correctly = true)
         }
@@ -83,7 +83,7 @@ class DuelViewModelTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        repeat(DuelEngine.QUESTION_COUNT) { answer(viewModel, correctly = false) }
+        repeat(DuelEngine.NB_QUESTIONS) { answer(viewModel, correctly = false) }
 
         val state = viewModel.uiState.value
         assertEquals(0, state.playerScore)
@@ -109,7 +109,7 @@ class DuelViewModelTest {
     fun replay_startsANewDuelFromZero() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
-        repeat(DuelEngine.QUESTION_COUNT) { answer(viewModel, correctly = true) }
+        repeat(DuelEngine.NB_QUESTIONS) { answer(viewModel, correctly = true) }
 
         viewModel.onReplay()
 

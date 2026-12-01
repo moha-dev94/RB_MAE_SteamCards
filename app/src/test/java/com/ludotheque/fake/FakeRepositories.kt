@@ -63,12 +63,12 @@ class FakeCollectionRepository(
     private val playerRepository: FakePlayerRepository,
 ) : CollectionRepository {
     val album = MutableStateFlow<List<OwnedCard>>(emptyList())
-    val cardCount = MutableStateFlow(0)
+    val nbCards = MutableStateFlow(0)
     var isNetworkAvailable = true
     val payments = mutableListOf<PackPayment>()
 
     override fun observeAlbum(): Flow<List<OwnedCard>> = album
-    override fun observeCardCount(): Flow<Int> = cardCount
+    override fun observeNbCards(): Flow<Int> = nbCards
 
     override suspend fun openPack(payment: PackPayment): Result<List<GameCard>> {
         payments += payment
@@ -84,7 +84,7 @@ class FakeCollectionRepository(
 
         playerRepository.player.value = newPlayer
         val cards = List(CardRules.CARDS_PER_PACK) { index -> sampleCard(appId = index + 1) }
-        cardCount.value += cards.size
+        nbCards.value += cards.size
         return Result.success(cards)
     }
 }

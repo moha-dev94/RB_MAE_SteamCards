@@ -20,7 +20,7 @@ fun SteamSpyGameDto.toEntity(popularityRank: Int): GameEntity = GameEntity(
     owners = owners,
     popularityRank = popularityRank,
     rarity = CardRules.rarityForRank(popularityRank).name,
-    power = CardRules.powerFromReviews(positiveReviews = positive, negativeReviews = negative),
+    power = CardRules.powerFromReviews(nbPositiveReviews = positive, nbNegativeReviews = negative),
     shortDescription = null,
     headerImageUrl = null,
 )

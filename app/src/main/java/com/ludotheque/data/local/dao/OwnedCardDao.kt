@@ -29,7 +29,7 @@ interface OwnedCardDao {
 
     /** Nombre de jeux différents dans l'album (un doublon compte une seule fois). */
     @Query("SELECT COUNT(*) FROM owned_cards")
-    fun observeDistinctCardCount(): Flow<Int>
+    fun observeNbDistinctCards(): Flow<Int>
 
     /** Ajoute la carte si le joueur ne l'a pas. Renvoie -1 si elle existait déjà (insertion ignorée). */
     @Insert(onConflict = OnConflictStrategy.IGNORE)

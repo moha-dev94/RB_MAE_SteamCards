@@ -25,7 +25,7 @@ import javax.inject.Inject
 import kotlin.random.Random
 
 /** Temps pendant lequel la bonne / mauvaise réponse reste affichée en vert / rouge. */
-private const val FEEDBACK_DURATION_MILLIS = 1_200L
+private const val FEEDBACK_DURATION_MS = 1_200L
 
 /** Résultat affiché dans la boîte de dialogue de fin de duel. */
 data class DuelFinalResult(val outcome: DuelOutcome, val coinsEarned: Int)
@@ -107,7 +107,7 @@ class DuelViewModel @Inject constructor(
         }
 
         viewModelScope.launch {
-            delay(FEEDBACK_DURATION_MILLIS) // laisse le temps de voir le retour vert ou rouge
+            delay(FEEDBACK_DURATION_MS) // laisse le temps de voir le retour vert ou rouge
             if (DuelEngine.isFinished(duelState)) finishDuel() else showNextQuestion()
         }
     }
@@ -122,7 +122,7 @@ class DuelViewModel @Inject constructor(
     private fun showNextQuestion() {
         val question = QuestionGenerator.generate(teamCards, albumCards, catalog, random)
         _uiState.update {
-            it.copy(question = question, questionNumber = duelState.answeredQuestions + 1, chosenAnswer = null)
+            it.copy(question = question, questionNumber = duelState.nbAnsweredQuestions + 1, chosenAnswer = null)
         }
     }
 

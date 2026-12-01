@@ -13,7 +13,6 @@ import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
 import java.time.Clock
-import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 
 /**
@@ -36,12 +35,12 @@ class CatalogRepositoryImpl @Inject constructor(
         return try {
             downloadAndSaveCatalog()
             Result.success(Unit)
-        } catch (error: IOException) {
-            failureOnlyIfNoCatalog(catalogIsEmpty, error) // pas de réseau, délai dépassé…
-        } catch (error: HttpException) {
-            failureOnlyIfNoCatalog(catalogIsEmpty, error) // le serveur a répondu une erreur (500, 429…)
-        } catch (error: SerializationException) {
-            failureOnlyIfNoCatalog(catalogIsEmpty, error) // le format du JSON a changé
+        } catch (e: IOException) {
+            failureOnlyIfNoCatalog(catalogIsEmpty, e) // pas de réseau, délai dépassé…
+        } catch (e: HttpException) {
+            failureOnlyIfNoCatalog(catalogIsEmpty, e) // le serveur a répondu une erreur (500, 429…)
+        } catch (e: SerializationException) {
+            failureOnlyIfNoCatalog(catalogIsEmpty, e) // le format du JSON a changé
         }
     }
 
@@ -52,7 +51,7 @@ class CatalogRepositoryImpl @Inject constructor(
 
     private suspend fun isCatalogOutdated(): Boolean {
         val lastSync = playerDao.getPlayer()?.lastCatalogSync ?: 0L
-        return clock.millis() - lastSync > CATALOG_MAX_AGE_MILLIS
+        return clock.millis() - lastSync > CATALOG_MAX_AGE_MS
     }
 
     /**
@@ -84,11 +83,11 @@ class CatalogRepositoryImpl @Inject constructor(
         }
     }
 
-    private fun failureOnlyIfNoCatalog(catalogIsEmpty: Boolean, error: Exception): Result<Unit> =
-        if (catalogIsEmpty) Result.failure(error) else Result.success(Unit)
+    private fun failureOnlyIfNoCatalog(catalogIsEmpty: Boolean, e: Exception): Result<Unit> =
+        if (catalogIsEmpty) Result.failure(e) else Result.success(Unit)
 
     companion object {
         /** Les données SteamSpy ne changent qu'une fois par jour : inutile de les redemander avant. */
-        val CATALOG_MAX_AGE_MILLIS = TimeUnit.HOURS.toMillis(24)
+        const val CATALOG_MAX_AGE_MS = 24 * 60 * 60 * 1000L // 24 heures
     }
 }

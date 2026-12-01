@@ -37,12 +37,12 @@ object CardRules {
      * Puissance = pourcentage d'avis positifs, borné entre 10 et 100.
      * Un petit jeu adoré peut donc être une Commune très puissante.
      */
-    fun powerFromReviews(positiveReviews: Int, negativeReviews: Int): Int {
-        val totalReviews = positiveReviews + negativeReviews
-        if (totalReviews == 0) return MIN_POWER
+    fun powerFromReviews(nbPositiveReviews: Int, nbNegativeReviews: Int): Int {
+        val nbReviews = nbPositiveReviews + nbNegativeReviews
+        if (nbReviews == 0) return MIN_POWER
 
-        // Calcul en Double : positiveReviews * 100 dépasserait la limite d'un Int pour les très gros jeux.
-        val positivePercent = (positiveReviews * 100.0 / totalReviews).roundToInt()
+        // Calcul en Double : nbPositiveReviews * 100 dépasserait la limite d'un Int pour les très gros jeux.
+        val positivePercent = (nbPositiveReviews * 100.0 / nbReviews).roundToInt()
         return positivePercent.coerceIn(MIN_POWER, MAX_POWER)
     }
 }

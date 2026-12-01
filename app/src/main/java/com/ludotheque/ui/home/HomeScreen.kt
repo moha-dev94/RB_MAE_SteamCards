@@ -87,7 +87,7 @@ private fun PlayerSummary(uiState: HomeUiState) {
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.home_coins, uiState.coins), style = MaterialTheme.typography.titleLarge)
-            Text(stringResource(R.string.home_card_count, uiState.cardCount))
+            Text(stringResource(R.string.home_card_count, uiState.nbCards))
             Text(stringResource(R.string.home_duel_record, uiState.wins, uiState.losses))
         }
     }
@@ -103,7 +103,7 @@ private fun HomeScreenPreview() {
                     catalogStatus = CatalogStatus.READY,
                     coins = 230,
                     isFreePackAvailable = true,
-                    cardCount = 12,
+                    nbCards = 12,
                     wins = 3,
                     losses = 1,
                 ),

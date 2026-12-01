@@ -4,7 +4,7 @@ package com.ludotheque.domain.model
 data class DuelState(
     val playerScore: Int = 0,
     val computerScore: Int = 0,
-    val answeredQuestions: Int = 0,
+    val nbAnsweredQuestions: Int = 0,
 )
 
 /** Issue d'un duel. Stockée dans Room sous forme de texte ("WIN", "LOSS", "DRAW"). */

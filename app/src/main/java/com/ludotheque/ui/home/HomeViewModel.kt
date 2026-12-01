@@ -23,7 +23,7 @@ data class HomeUiState(
     val catalogStatus: CatalogStatus = CatalogStatus.LOADING,
     val coins: Int = 0,
     val isFreePackAvailable: Boolean = false,
-    val cardCount: Int = 0,
+    val nbCards: Int = 0,
     val wins: Int = 0,
     val losses: Int = 0,
 )
@@ -67,14 +67,14 @@ class HomeViewModel @Inject constructor(
             // combine : à chaque changement d'un des trois flux, ce bloc reçoit la dernière valeur des trois.
             combine(
                 playerRepository.observePlayer(),
-                collectionRepository.observeCardCount(),
+                collectionRepository.observeNbCards(),
                 playerRepository.observeDuelRecord(),
-            ) { player, cardCount, duelRecord ->
+            ) { player, nbCards, duelRecord ->
                 _uiState.update {
                     it.copy(
                         coins = player.coins,
                         isFreePackAvailable = player.isFreePackAvailable,
-                        cardCount = cardCount,
+                        nbCards = nbCards,
                         wins = duelRecord.wins,
                         losses = duelRecord.losses,
                     )

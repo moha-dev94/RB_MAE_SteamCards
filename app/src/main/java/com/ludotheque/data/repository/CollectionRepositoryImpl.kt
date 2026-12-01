@@ -12,9 +12,6 @@ import com.ludotheque.domain.model.OwnedCard
 import com.ludotheque.domain.model.PackPayment
 import com.ludotheque.domain.rules.CardRules
 import com.ludotheque.domain.rules.PackDrawer
-import kotlinx.coroutines.async
-import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
@@ -24,9 +21,6 @@ import java.time.Clock
 import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.random.Random
-
-/** Description et image d'un jeu, récupérées sur le Store pour habiller la carte. */
-private data class StoreDetails(val shortDescription: String, val headerImageUrl: String)
 
 class CollectionRepositoryImpl @Inject constructor(
     private val steamStoreApi: SteamStoreApi,
@@ -41,11 +35,11 @@ class CollectionRepositoryImpl @Inject constructor(
     override fun observeAlbum(): Flow<List<OwnedCard>> =
         ownedCardDao.observeAlbum().map { rows -> rows.map { it.toDomain() } }
 
-    override fun observeCardCount(): Flow<Int> = ownedCardDao.observeDistinctCardCount()
+    override fun observeNbCards(): Flow<Int> = ownedCardDao.observeNbDistinctCards()
 
     /**
      * Ouverture d'un paquet, dans cet ordre :
-     * 1. tirer 5 jeux ; 2. demander leurs fiches au Store en parallèle ;
+     * 1. tirer 5 jeux ; 2. demander leur fiche au Store, un jeu après l'autre ;
      * 3. seulement si tout a réussi : payer et enregistrer, dans une seule transaction.
      */
     override suspend fun openPack(payment: PackPayment): Result<List<GameCard>> {
@@ -54,63 +48,51 @@ class CollectionRepositoryImpl @Inject constructor(
 
         val drawnCards = PackDrawer.drawPack(catalog, random)
         return try {
-            val detailsByAppId = fetchStoreDetails(drawnCards.map { it.appId }.distinct())
-            savePack(payment, drawnCards, detailsByAppId)
-            Result.success(drawnCards.map { card -> card.withDetails(detailsByAppId.getValue(card.appId)) })
-        } catch (error: IOException) {
-            Result.failure(error) // pas de réseau, ou fiche indisponible : rien n'a été débité
-        } catch (error: HttpException) {
-            Result.failure(error)
-        } catch (error: SerializationException) {
-            Result.failure(error)
-        } catch (error: PaymentRefusedException) {
-            Result.failure(error)
+            // Une seule demande au Store par jeu, même si le jeu est tiré plusieurs fois.
+            val cardsById = drawnCards.distinctBy { it.appId }.associate { it.appId to withStoreDetails(it) }
+            savePack(payment, drawnCards, cardsById.values)
+            Result.success(drawnCards.map { cardsById.getValue(it.appId) })
+        } catch (e: IOException) {
+            Result.failure(e) // pas de réseau, ou fiche indisponible : rien n'a été débité
+        } catch (e: HttpException) {
+            Result.failure(e)
+        } catch (e: SerializationException) {
+            Result.failure(e)
+        } catch (e: PaymentRefusedException) {
+            Result.failure(e)
         }
     }
 
-    /**
-     * Appelle le Store pour tous les jeux en même temps (un `async` par jeu), puis attend
-     * toutes les réponses (`awaitAll`). Si un seul appel échoue, les autres sont annulés
-     * et l'exception remonte jusqu'à openPack.
-     */
-    private suspend fun fetchStoreDetails(appIds: List<Int>): Map<Int, StoreDetails> = coroutineScope {
-        appIds
-            .map { appId -> async { appId to fetchOneGameDetails(appId) } }
-            .awaitAll()
-            .toMap()
-    }
-
-    private suspend fun fetchOneGameDetails(appId: Int): StoreDetails {
-        val response = steamStoreApi.getAppDetails(appId)[appId.toString()]
-        val data = if (response?.success == true) response.data else null
-        val description = data?.shortDescription
-        val imageUrl = data?.headerImage
-        if (description == null || imageUrl == null) throw CardsUnavailableException()
-        return StoreDetails(decodeHtmlEntities(description), imageUrl)
+    /** Demande au Store la description et l'image du jeu ; exception si la fiche est absente. */
+    private suspend fun withStoreDetails(card: GameCard): GameCard {
+        val resp = steamStoreApi.getAppDetails(card.appId)[card.appId.toString()]
+        val data = if (resp?.success == true) resp.data else null
+        val desc = data?.shortDescription
+        val imgUrl = data?.headerImage
+        if (desc == null || imgUrl == null) throw CardsUnavailableException()
+        return card.copy(shortDescription = decodeHtmlEntities(desc), headerImageUrl = imgUrl)
     }
 
     /** Paiement + enregistrement : tout ou rien grâce à la transaction. */
     private suspend fun savePack(
         payment: PackPayment,
         drawnCards: List<GameCard>,
-        detailsByAppId: Map<Int, StoreDetails>,
+        detailedCards: Collection<GameCard>,
     ) {
         transactionRunner.runInTransaction {
             // Les requêtes de paiement vérifient elles-mêmes le solde / la date (voir PlayerDao).
-            val paymentAccepted = when (payment) {
+            val isPaid = when (payment) {
                 PackPayment.FREE -> playerDao.takeFreePack(today = LocalDate.now(clock).toString()) == 1
                 PackPayment.COINS -> playerDao.spendCoins(CardRules.PACK_PRICE) == 1
             }
             // Lancer une exception ici annule la transaction : aucune carte n'est ajoutée.
-            if (!paymentAccepted) throw PaymentRefusedException()
+            if (!isPaid) throw PaymentRefusedException()
 
-            detailsByAppId.forEach { (appId, details) ->
-                gameDao.updateStoreDetails(appId, details.shortDescription, details.headerImageUrl)
+            detailedCards.forEach { card ->
+                // orEmpty() : jamais vide ici, withStoreDetails a déjà rempli les deux champs.
+                gameDao.updateStoreDetails(card.appId, card.shortDescription.orEmpty(), card.headerImageUrl.orEmpty())
             }
             drawnCards.forEach { card -> ownedCardDao.addCard(card.appId, obtainedAt = clock.millis()) }
         }
     }
-
-    private fun GameCard.withDetails(details: StoreDetails): GameCard =
-        copy(shortDescription = details.shortDescription, headerImageUrl = details.headerImageUrl)
 }

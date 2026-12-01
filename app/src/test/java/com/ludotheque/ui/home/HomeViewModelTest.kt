@@ -58,14 +58,14 @@ class HomeViewModelTest {
         assertEquals(100, viewModel.uiState.value.coins)
 
         playerRepository.player.value = playerRepository.player.value.copy(coins = 230, isFreePackAvailable = false)
-        collectionRepository.cardCount.value = 12
+        collectionRepository.nbCards.value = 12
         playerRepository.duelRecord.value = DuelRecord(wins = 3, losses = 1)
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
         assertEquals(230, state.coins)
         assertEquals(false, state.isFreePackAvailable)
-        assertEquals(12, state.cardCount)
+        assertEquals(12, state.nbCards)
         assertEquals(3, state.wins)
         assertEquals(1, state.losses)
     }
