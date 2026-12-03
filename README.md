@@ -1,10 +1,8 @@
 # Ludothèque
 
-Jeu de cartes à collectionner pour Android où **chaque carte est un vrai jeu Steam**.
+Jeux de cartes à collectionner pour Android où **chaque carte est un vrai jeu Steam**.
 On ouvre des paquets de 5 cartes pour compléter son album, puis on affronte l'ordinateur
 dans un duel de quiz : reconnaître ses propres jeux à partir de leur description.
-
-> Projet de partiel Android : 100 % Kotlin, 100 % Jetpack Compose, aucun layout XML.
 
 | Accueil | Boutique | Album | Duel |
 | --- | --- | --- | --- |
@@ -166,9 +164,7 @@ les écrans `*Screen.kt` et le thème.
 | 5 | `feature/duel` | Préparation du duel et duel |
 | 6 | `feature/tests-readme` | Couverture JaCoCo, README, vérifications finales |
 
-### Répartition du travail
 
-| Membre | Rôle |
-| --- | --- |
-| _Prénom Nom_ | _À compléter_ |
-| _Prénom Nom_ | _À compléter_ |
+PROJET REALISE PAR
+ENNADIFI MOHAMED AMINE 
+BAUCHIERE RAFAEL
