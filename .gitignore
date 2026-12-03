@@ -10,4 +10,5 @@ captures/
 .cxx/
 .DS_Store
 
+# Exception : les captures d'écran du README doivent être versionnées
 !docs/captures/
