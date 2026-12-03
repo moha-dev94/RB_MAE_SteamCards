@@ -10,3 +10,4 @@ captures/
 .cxx/
 .DS_Store
 
+!docs/captures/
