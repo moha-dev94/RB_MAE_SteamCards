@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "Ludotheque"
+rootProject.name = "SteamCards"
 include(":app")

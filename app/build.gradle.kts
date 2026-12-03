@@ -9,14 +9,14 @@ plugins {
 }
 
 android {
-    namespace = "com.ludotheque"
+    namespace = "com.steamcards"
     // Compose 1.13 exige l'API 37.1 (version « mineure » d'Android 17).
     compileSdk {
         version = release(37) { minorApiLevel = 1 }
     }
 
     defaultConfig {
-        applicationId = "com.ludotheque"
+        applicationId = "com.steamcards"
         minSdk = 26
         targetSdk = 37
         versionCode = 1

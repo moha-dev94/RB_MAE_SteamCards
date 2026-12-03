@@ -1,4 +1,4 @@
-# Ludothèque
+# Steam Cards
 
 Jeux de cartes à collectionner pour Android où **chaque carte est un vrai jeu Steam**.
 On ouvre des paquets de 5 cartes pour compléter son album, puis on affronte l'ordinateur
@@ -80,10 +80,10 @@ Hilt fournit chaque couche à la suivante.
   et renvoyées sous forme de `Result`.
 - Les **règles du jeu** sont en Kotlin pur (aucun import Android) : elles se testent sur le PC.
 
-| Dossier (`app/src/main/java/com/ludotheque/`) | Rôle |
+| Dossier (`app/src/main/java/com/steamcards/`) | Rôle |
 | --- | --- |
 | `data/remote` | API Retrofit (`SteamSpyApi`, `SteamStoreApi`) et leurs `dto/` (JSON) |
-| `data/local` | Base Room : `entity/` (tables), `dao/` (requêtes), `LudothequeDatabase`, `TransactionRunner` |
+| `data/local` | Base Room : `entity/` (tables), `dao/` (requêtes), `SteamCardsDatabase`, `TransactionRunner` |
 | `data/mapper` | Conversions DTO → Entity → modèle métier, décodage HTML des descriptions |
 | `data/repository` | Interfaces + implémentations des trois repositories |
 | `domain/model` | Modèles métier : `GameCard`, `Rarity`, `Question`, `DuelState`… |
@@ -94,7 +94,7 @@ Hilt fournit chaque couche à la suivante.
 | `ui/components` | `GameCardView`, `RarityStamp`, `LoadingState`, `ErrorState` |
 | `ui/home`, `ui/shop`, `ui/album`, `ui/detail`, `ui/duelsetup`, `ui/duel` | Les 6 écrans et leurs ViewModels |
 
-### Base de données (`ludotheque.db`)
+### Base de données (`steamcards.db`)
 
 | Table | Contenu |
 | --- | --- |
@@ -110,7 +110,7 @@ Hilt fournit chaque couche à la suivante.
 | [SteamSpy](https://steamspy.com/api.php) `request=all` | Catalogue des 1 000 jeux les plus possédés | API non officielle ; propriétaires **estimés** par SteamSpy (pas des chiffres de Valve) ; 1 appel par minute | Catalogue gardé dans Room ; nouvel appel **au plus une fois toutes les 24 h** ; si l'appel échoue, l'ancien catalogue est conservé |
 | Store Steam `appdetails` | Description en français et image de chaque carte | API non documentée, nombre d'appels limité | Appelée **seulement pour les 5 cartes d'un paquet**, jamais pour tout le catalogue ; résultat gardé dans Room |
 
-Chaque requête porte l'en-tête `User-Agent: Ludotheque/1.0 (projet etudiant)`.
+Chaque requête porte l'en-tête `User-Agent: SteamCards/1.0 (projet etudiant)`.
 
 ## Choix techniques
 

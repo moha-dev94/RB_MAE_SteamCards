@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- tools:locale="fr" : Lint vérifie l'orthographe en français (sinon « attendent » passe pour une faute). -->
 <resources xmlns:tools="http://schemas.android.com/tools" tools:locale="fr">
-    <string name="app_name">Ludothèque</string>
+    <string name="app_name">Steam Cards</string>
 
     <!-- Barre de navigation -->
     <string name="tab_home">Accueil</string>
