@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.random.Random
@@ -59,10 +58,7 @@ class DuelViewModel @Inject constructor(
 ) : ViewModel() {
 
     /** La route "duel/730,570,440" contient les 3 cartes choisies, séparées par des virgules. */
-    private val teamAppIds: List<Int> = savedStateHandle.get<String>(Routes.ARG_APP_IDS)
-        .orEmpty()
-        .split(",")
-        .mapNotNull { it.toIntOrNull() }
+    private val teamAppIds: List<Int> = readTeamAppIds(savedStateHandle.get<String>(Routes.ARG_APP_IDS))
 
     private var teamCards: List<GameCard> = emptyList()
     private var albumCards: List<GameCard> = emptyList()
@@ -79,16 +75,25 @@ class DuelViewModel @Inject constructor(
             if (teamCards.size == DuelEngine.TEAM_SIZE && catalog.isNotEmpty()) {
                 startDuel()
             } else {
-                _uiState.update { it.copy(isLoading = false, isTeamInvalid = true) }
+                _uiState.value = _uiState.value.copy(isLoading = false, isTeamInvalid = true)
             }
         }
     }
 
     /** Lit une seule fois l'album et le catalogue dans Room : le duel marche hors ligne. */
     private suspend fun loadCards() {
-        albumCards = collectionRepository.observeAlbum().first().map { it.card } // first() : la valeur actuelle
+        val ownedCards = collectionRepository.observeAlbum().first() // first() : la valeur actuelle, une seule fois
+        val album = ArrayList<GameCard>()
+        val team = ArrayList<GameCard>()
+        for (ownedCard in ownedCards) {
+            album.add(ownedCard.card)
+            if (teamAppIds.contains(ownedCard.card.appId)) {
+                team.add(ownedCard.card)
+            }
+        }
+        albumCards = album
+        teamCards = team
         catalog = catalogRepository.getCatalog()
-        teamCards = albumCards.filter { it.appId in teamAppIds }
     }
 
     /** Bouton « Rejouer » : nouveau duel avec la même équipe, contre une nouvelle équipe de l'ordinateur. */
@@ -98,17 +103,28 @@ class DuelViewModel @Inject constructor(
 
     fun onAnswer(answer: String) {
         val state = _uiState.value
-        val question = state.question ?: return
-        if (state.chosenAnswer != null) return // une seule réponse par question
+        val question = state.question
+        if (question == null) {
+            return
+        }
+        if (state.chosenAnswer != null) {
+            return // une seule réponse par question
+        }
 
         duelState = DuelEngine.playRound(duelState, question, answer, computerTeam, random)
-        _uiState.update {
-            it.copy(chosenAnswer = answer, playerScore = duelState.playerScore, computerScore = duelState.computerScore)
-        }
+        _uiState.value = _uiState.value.copy(
+            chosenAnswer = answer,
+            playerScore = duelState.playerScore,
+            computerScore = duelState.computerScore,
+        )
 
         viewModelScope.launch {
             delay(FEEDBACK_DURATION_MS) // laisse le temps de voir le retour vert ou rouge
-            if (DuelEngine.isFinished(duelState)) finishDuel() else showNextQuestion()
+            if (DuelEngine.isFinished(duelState)) {
+                finishDuel()
+            } else {
+                showNextQuestion()
+            }
         }
     }
 
@@ -121,15 +137,32 @@ class DuelViewModel @Inject constructor(
 
     private fun showNextQuestion() {
         val question = QuestionGenerator.generate(teamCards, albumCards, catalog, random)
-        _uiState.update {
-            it.copy(question = question, questionNumber = duelState.nbAnsweredQuestions + 1, chosenAnswer = null)
-        }
+        _uiState.value = _uiState.value.copy(
+            question = question,
+            questionNumber = duelState.nbAnsweredQuestions + 1,
+            chosenAnswer = null,
+        )
     }
 
     private suspend fun finishDuel() {
         val outcome = DuelEngine.outcomeOf(duelState)
         val coinsEarned = DuelEngine.coinsFor(outcome)
         playerRepository.saveDuelResult(duelState, outcome, coinsEarned)
-        _uiState.update { it.copy(finalResult = DuelFinalResult(outcome, coinsEarned)) }
+        _uiState.value = _uiState.value.copy(finalResult = DuelFinalResult(outcome, coinsEarned))
+    }
+
+    /** Lit "730,570,440" et renvoie [730, 570, 440]. Les morceaux qui ne sont pas des nombres sont ignorés. */
+    private fun readTeamAppIds(route: String?): List<Int> {
+        val appIds = ArrayList<Int>()
+        if (route == null) {
+            return appIds
+        }
+        for (part in route.split(",")) {
+            val appId = part.toIntOrNull()
+            if (appId != null) {
+                appIds.add(appId)
+            }
+        }
+        return appIds
     }
 }

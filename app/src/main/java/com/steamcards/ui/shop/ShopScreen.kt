@@ -67,7 +67,7 @@ fun ShopScreen(
     onBuyPack: () -> Unit,
     onRetry: () -> Unit,
 ) {
-    val isOpening = uiState.packState == PackState.Opening
+    val isOpening = uiState.packStatus == PackStatus.OPENING
     Column(modifier = Modifier.fillMaxSize()) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -86,36 +86,36 @@ fun ShopScreen(
             }
         }
         Box(modifier = Modifier.weight(1f)) { // weight : le paquet prend toute la hauteur restante
-            PackContent(packState = uiState.packState, onRetry = onRetry)
+            PackContent(uiState = uiState, onRetry = onRetry)
         }
     }
 }
 
 @Composable
-private fun PackContent(packState: PackState, onRetry: () -> Unit) {
-    when (packState) {
-        PackState.Idle -> CenteredMessage(stringResource(R.string.shop_hint))
-        PackState.Opening -> LoadingState()
-        is PackState.Opened -> OpenedPack(packState)
-        is PackState.Error ->
-            if (packState.canRetry) {
-                ErrorState(message = stringResource(packState.messageRes), onRetry = onRetry)
-            } else {
-                CenteredMessage(stringResource(packState.messageRes))
-            }
+private fun PackContent(uiState: ShopUiState, onRetry: () -> Unit) {
+    if (uiState.packStatus == PackStatus.IDLE) {
+        CenteredMessage(stringResource(R.string.shop_hint))
+    } else if (uiState.packStatus == PackStatus.OPENING) {
+        LoadingState()
+    } else if (uiState.packStatus == PackStatus.OPENED) {
+        OpenedPack(cards = uiState.packCards, packNumber = uiState.packNumber)
+    } else if (uiState.canRetry) {
+        ErrorState(message = stringResource(uiState.errorMessageRes), onRetry = onRetry)
+    } else {
+        CenteredMessage(stringResource(uiState.errorMessageRes))
     }
 }
 
 /** Les 5 cartes du paquet, qui se retournent l'une après l'autre. */
 @Composable
-private fun OpenedPack(pack: PackState.Opened) {
+private fun OpenedPack(cards: List<GameCard>, packNumber: Int) {
     LazyVerticalGrid(
         columns = GridCells.Adaptive(minSize = 160.dp), // 2 colonnes en portrait, plus en paysage
         contentPadding = PaddingValues(8.dp),
     ) {
         // Clé unique par paquet et par position : un même jeu peut apparaître deux fois dans un paquet,
         // donc l'appId seul ne suffirait pas (deux éléments avec la même clé font planter la grille).
-        itemsIndexed(pack.cards, key = { index, card -> "${pack.packNumber}-$index-${card.appId}" }) { index, card ->
+        itemsIndexed(cards, key = { index, card -> "$packNumber-$index-${card.appId}" }) { index, card ->
             FlippingCard(
                 card = card,
                 revealDelayMillis = index * DELAY_BETWEEN_CARDS_MILLIS,
@@ -199,7 +199,7 @@ private fun ShopScreenPreview() {
     SteamCardsTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             ShopScreen(
-                uiState = ShopUiState(coins = 40, isFreePackAvailable = false, packState = PackState.Idle),
+                uiState = ShopUiState(coins = 40, isFreePackAvailable = false, packStatus = PackStatus.IDLE),
                 onOpenFreePack = {},
                 onBuyPack = {},
                 onRetry = {},

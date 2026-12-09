@@ -53,12 +53,15 @@ fun DetailScreen(
     uiState: DetailUiState,
     onOpenSteamPage: (appId: Int) -> Unit,
 ) {
-    when (uiState) {
-        DetailUiState.Loading -> LoadingState()
-        DetailUiState.NotFound -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+    val card = uiState.card
+    if (uiState.isLoading) {
+        LoadingState()
+    } else if (card == null) {
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.detail_not_found), textAlign = TextAlign.Center)
         }
-        is DetailUiState.Success -> CardDetail(card = uiState.card, onOpenSteamPage = onOpenSteamPage)
+    } else {
+        CardDetail(card = card, onOpenSteamPage = onOpenSteamPage)
     }
 }
 
@@ -104,8 +107,9 @@ private fun DetailScreenPreview() {
     SteamCardsTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             DetailScreen(
-                uiState = DetailUiState.Success(
-                    GameCard(
+                uiState = DetailUiState(
+                    isLoading = false,
+                    card = GameCard(
                         appId = 413150,
                         name = "Stardew Valley",
                         developer = "ConcernedApe",

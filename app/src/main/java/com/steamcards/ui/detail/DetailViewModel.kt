@@ -13,12 +13,16 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Les trois états possibles de l'écran Détail. */
-sealed interface DetailUiState {
-    data object Loading : DetailUiState
-    data class Success(val card: GameCard) : DetailUiState
-    data object NotFound : DetailUiState
-}
+/**
+ * Ce que l'écran Détail affiche. Trois cas :
+ * - isLoading = true : la carte n'a pas encore été lue dans la base ;
+ * - isLoading = false et card != null : on affiche la carte ;
+ * - isLoading = false et card == null : la carte n'existe pas.
+ */
+data class DetailUiState(
+    val isLoading: Boolean = true,
+    val card: GameCard? = null,
+)
 
 /**
  * ViewModel du détail d'une carte.
@@ -33,16 +37,17 @@ class DetailViewModel @Inject constructor(
 
     private val appId: Int? = savedStateHandle.get<Int>(Routes.ARG_APP_ID)
 
-    private val _uiState = MutableStateFlow<DetailUiState>(DetailUiState.Loading)
+    private val _uiState = MutableStateFlow(DetailUiState())
     val uiState: StateFlow<DetailUiState> = _uiState.asStateFlow()
 
     init {
         if (appId == null) {
-            _uiState.value = DetailUiState.NotFound
+            _uiState.value = DetailUiState(isLoading = false, card = null) // carte introuvable
         } else {
             viewModelScope.launch {
+                // card vaut null si le jeu n'existe pas : l'écran affichera alors « introuvable ».
                 catalogRepository.observeGame(appId).collect { card ->
-                    _uiState.value = if (card == null) DetailUiState.NotFound else DetailUiState.Success(card)
+                    _uiState.value = DetailUiState(isLoading = false, card = card)
                 }
             }
         }

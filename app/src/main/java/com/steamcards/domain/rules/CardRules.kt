@@ -1,7 +1,6 @@
 package com.steamcards.domain.rules
 
 import com.steamcards.domain.model.Rarity
-import kotlin.math.roundToInt
 
 /**
  * Les règles des cartes, regroupées à un seul endroit pour pouvoir équilibrer le jeu facilement.
@@ -26,11 +25,17 @@ object CardRules {
     const val CARDS_PER_PACK = 5
 
     /** Plus un jeu est populaire, plus sa carte est rare. */
-    fun rarityForRank(popularityRank: Int): Rarity = when {
-        popularityRank <= LEGENDARY_MAX_RANK -> Rarity.LEGENDARY
-        popularityRank <= EPIC_MAX_RANK -> Rarity.EPIC
-        popularityRank <= RARE_MAX_RANK -> Rarity.RARE
-        else -> Rarity.COMMON
+    fun rarityForRank(popularityRank: Int): Rarity {
+        if (popularityRank <= LEGENDARY_MAX_RANK) {
+            return Rarity.LEGENDARY
+        }
+        if (popularityRank <= EPIC_MAX_RANK) {
+            return Rarity.EPIC
+        }
+        if (popularityRank <= RARE_MAX_RANK) {
+            return Rarity.RARE
+        }
+        return Rarity.COMMON
     }
 
     /**
@@ -39,10 +44,19 @@ object CardRules {
      */
     fun powerFromReviews(nbPositiveReviews: Int, nbNegativeReviews: Int): Int {
         val nbReviews = nbPositiveReviews + nbNegativeReviews
-        if (nbReviews == 0) return MIN_POWER
+        if (nbReviews == 0) {
+            return MIN_POWER
+        }
 
         // Calcul en Double : nbPositiveReviews * 100 dépasserait la limite d'un Int pour les très gros jeux.
-        val positivePercent = (nbPositiveReviews * 100.0 / nbReviews).roundToInt()
-        return positivePercent.coerceIn(MIN_POWER, MAX_POWER)
+        val positivePercent = Math.round(nbPositiveReviews * 100.0 / nbReviews).toInt()
+
+        if (positivePercent < MIN_POWER) {
+            return MIN_POWER
+        }
+        if (positivePercent > MAX_POWER) {
+            return MAX_POWER
+        }
+        return positivePercent
     }
 }

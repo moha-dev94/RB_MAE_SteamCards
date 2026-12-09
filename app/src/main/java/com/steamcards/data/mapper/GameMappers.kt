@@ -13,30 +13,57 @@ import com.steamcards.domain.rules.CardRules
  * C'est ici que la rareté et la puissance sont calculées, une fois pour toutes, à la synchronisation.
  * Description et image restent null : elles viendront du Store quand la carte sera obtenue.
  */
-fun SteamSpyGameDto.toEntity(popularityRank: Int): GameEntity = GameEntity(
-    appId = appid,
-    name = name,
-    developer = developer,
-    owners = owners,
-    popularityRank = popularityRank,
-    rarity = CardRules.rarityForRank(popularityRank).name,
-    power = CardRules.powerFromReviews(nbPositiveReviews = positive, nbNegativeReviews = negative),
-    shortDescription = null,
-    headerImageUrl = null,
-)
+fun gameEntityFrom(dto: SteamSpyGameDto, popularityRank: Int): GameEntity {
+    return GameEntity(
+        appId = dto.appid,
+        name = dto.name,
+        developer = dto.developer,
+        owners = dto.owners,
+        popularityRank = popularityRank,
+        rarity = CardRules.rarityForRank(popularityRank).name,
+        power = CardRules.powerFromReviews(dto.positive, dto.negative),
+        shortDescription = null,
+        headerImageUrl = null,
+    )
+}
 
-/** Entités HTML nommées qu'on rencontre dans les descriptions du Store. */
-private val namedHtmlEntities = mapOf(
-    "&quot;" to "\"",
-    "&#39;" to "'",
-    "&apos;" to "'",
-    "&lt;" to "<",
-    "&gt;" to ">",
-    "&nbsp;" to " ",
-)
+/** Convertit une ligne de la table `games` en modèle métier pour l'interface et les règles. */
+fun gameCardFrom(entity: GameEntity): GameCard {
+    return GameCard(
+        appId = entity.appId,
+        name = entity.name,
+        developer = entity.developer,
+        owners = entity.owners,
+        popularityRank = entity.popularityRank,
+        rarity = Rarity.valueOf(entity.rarity), // le texte a été écrit par gameEntityFrom() : c'est toujours un nom valide
+        power = entity.power,
+        shortDescription = entity.shortDescription,
+        headerImageUrl = entity.headerImageUrl,
+    )
+}
 
-/** Entités numériques, ex. "&#233;" (é) ou "&#xE9;" (é en hexadécimal). */
-private val numericHtmlEntity = Regex("&#(x?)([0-9a-fA-F]+);")
+/** Convertit toute une liste de lignes de la table `games`. */
+fun gameCardsFrom(entities: List<GameEntity>): List<GameCard> {
+    val cards = ArrayList<GameCard>()
+    for (entity in entities) {
+        cards.add(gameCardFrom(entity))
+    }
+    return cards
+}
+
+/** Convertit une ligne de la jointure album (owned_cards + games) en carte de l'album. */
+fun ownedCardFrom(row: OwnedCardWithGame): OwnedCard {
+    return OwnedCard(card = gameCardFrom(row.game), quantity = row.quantity)
+}
+
+/** Convertit toutes les lignes de l'album. */
+fun ownedCardsFrom(rows: List<OwnedCardWithGame>): List<OwnedCard> {
+    val cards = ArrayList<OwnedCard>()
+    for (row in rows) {
+        cards.add(ownedCardFrom(row))
+    }
+    return cards
+}
 
 /**
  * Le Store renvoie parfois du texte avec des entités HTML ("Tom &amp; Jerry").
@@ -45,28 +72,70 @@ private val numericHtmlEntity = Regex("&#(x?)([0-9a-fA-F]+);")
  */
 fun decodeHtmlEntities(text: String): String {
     var decoded = text
-    namedHtmlEntities.forEach { (entity, character) -> decoded = decoded.replace(entity, character) }
-    decoded = numericHtmlEntity.replace(decoded) { match ->
-        val isHexadecimal = match.groupValues[1] == "x"
-        val code = match.groupValues[2].toInt(radix = if (isHexadecimal) 16 else 10)
-        code.toChar().toString()
-    }
+
+    // Les entités nommées qu'on rencontre dans les descriptions du Store.
+    decoded = decoded.replace("&quot;", "\"")
+    decoded = decoded.replace("&#39;", "'")
+    decoded = decoded.replace("&apos;", "'")
+    decoded = decoded.replace("&lt;", "<")
+    decoded = decoded.replace("&gt;", ">")
+    decoded = decoded.replace("&nbsp;", " ")
+
+    // Les entités numériques, ex. "&#233;" (é) ou "&#xE9;" (é en hexadécimal).
+    decoded = decodeNumericEntities(decoded)
+
     // &amp; en dernier : sinon "&amp;lt;" deviendrait "<" au lieu de "&lt;".
-    return decoded.replace("&amp;", "&")
+    decoded = decoded.replace("&amp;", "&")
+    return decoded
 }
 
-/** Convertit une ligne de la table `games` en modèle métier pour l'interface et les règles. */
-fun GameEntity.toDomain(): GameCard = GameCard(
-    appId = appId,
-    name = name,
-    developer = developer,
-    owners = owners,
-    popularityRank = popularityRank,
-    rarity = Rarity.valueOf(rarity), // le texte a été écrit par toEntity() : c'est toujours un nom valide
-    power = power,
-    shortDescription = shortDescription,
-    headerImageUrl = headerImageUrl,
-)
+/** Remplace chaque "&#233;" ou "&#xE9;" par le caractère correspondant. */
+private fun decodeNumericEntities(text: String): String {
+    val result = StringBuilder()
+    var i = 0
+    while (i < text.length) {
+        if (text.startsWith("&#", i)) {
+            val end = text.indexOf(';', i)
+            if (end != -1) {
+                val code = readEntityCode(text.substring(i + 2, end))
+                if (code != null) {
+                    result.append(code.toChar())
+                    i = end + 1
+                    continue
+                }
+            }
+        }
+        result.append(text[i])
+        i = i + 1
+    }
+    return result.toString()
+}
 
-/** Convertit une ligne de la jointure album (owned_cards + games) en carte de l'album. */
-fun OwnedCardWithGame.toDomain(): OwnedCard = OwnedCard(card = game.toDomain(), quantity = quantity)
+/**
+ * Lit le nombre d'une entité : "233" (décimal) ou "xE9" (hexadécimal).
+ * Renvoie null si ce n'est pas un nombre valide : l'entité est alors laissée telle quelle.
+ */
+private fun readEntityCode(digits: String): Int? {
+    var isHexadecimal = false
+    var number = digits
+    if (number.startsWith("x")) {
+        isHexadecimal = true
+        number = number.substring(1)
+    }
+    if (number.isEmpty()) {
+        return null
+    }
+
+    for (c in number) {
+        val isDecimalDigit = c in '0'..'9'
+        val isHexLetter = (c in 'a'..'f') || (c in 'A'..'F')
+        if (!isDecimalDigit && !(isHexadecimal && isHexLetter)) {
+            return null
+        }
+    }
+
+    if (isHexadecimal) {
+        return number.toIntOrNull(16)
+    }
+    return number.toIntOrNull(10)
+}

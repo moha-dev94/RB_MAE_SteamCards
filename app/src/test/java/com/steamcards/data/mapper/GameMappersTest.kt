@@ -41,7 +41,7 @@ class GameMappersTest {
             negative = 25,
         )
 
-        val entity = dto.toEntity(popularityRank = 2)
+        val entity = gameEntityFrom(dto, popularityRank = 2)
 
         assertEquals(730, entity.appId)
         assertEquals(2, entity.popularityRank)
@@ -53,11 +53,10 @@ class GameMappersTest {
 
     @Test
     fun entity_toDomain_keepsAllFieldsAndReadsRarity() {
-        val entity = SteamSpyGameDto(appid = 10, name = "Petit jeu", positive = 0, negative = 0)
-            .toEntity(popularityRank = 500)
+        val entity = gameEntityFrom(SteamSpyGameDto(appid = 10, name = "Petit jeu", positive = 0, negative = 0), popularityRank = 500)
             .copy(shortDescription = "Une description", headerImageUrl = "https://exemple/header.jpg")
 
-        val card = entity.toDomain()
+        val card = gameCardFrom(entity)
 
         assertEquals(Rarity.COMMON, card.rarity)
         assertEquals(10, card.power) // aucun avis → puissance minimale
@@ -67,9 +66,9 @@ class GameMappersTest {
 
     @Test
     fun albumRow_toDomain_keepsQuantity() {
-        val game = SteamSpyGameDto(appid = 730, name = "Counter-Strike 2").toEntity(popularityRank = 2)
+        val game = gameEntityFrom(SteamSpyGameDto(appid = 730, name = "Counter-Strike 2"), popularityRank = 2)
 
-        val ownedCard = OwnedCardWithGame(game = game, quantity = 3).toDomain()
+        val ownedCard = ownedCardFrom(OwnedCardWithGame(game = game, quantity = 3))
 
         assertEquals(730, ownedCard.card.appId)
         assertEquals(Rarity.LEGENDARY, ownedCard.card.rarity)

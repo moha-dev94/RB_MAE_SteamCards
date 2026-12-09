@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -22,7 +21,18 @@ data class AlbumUiState(
 ) {
     /** Les cartes à afficher, selon le filtre. Calculées à partir des deux champs ci-dessus. */
     val visibleCards: List<OwnedCard>
-        get() = if (selectedRarity == null) allCards else allCards.filter { it.card.rarity == selectedRarity }
+        get() {
+            if (selectedRarity == null) {
+                return allCards
+            }
+            val cards = ArrayList<OwnedCard>()
+            for (ownedCard in allCards) {
+                if (ownedCard.card.rarity == selectedRarity) {
+                    cards.add(ownedCard)
+                }
+            }
+            return cards
+        }
 }
 
 /** ViewModel de l'album : suit les cartes possédées (depuis Room, donc hors ligne) et le filtre choisi. */
@@ -38,13 +48,13 @@ class AlbumViewModel @Inject constructor(
         viewModelScope.launch {
             // Chaque nouveau paquet ouvert met l'album à jour tout seul (Flow Room).
             collectionRepository.observeAlbum().collect { cards ->
-                _uiState.update { it.copy(isLoading = false, allCards = cards) }
+                _uiState.value = _uiState.value.copy(isLoading = false, allCards = cards)
             }
         }
     }
 
     /** null = afficher toutes les raretés. */
     fun onRarityFilterSelected(rarity: Rarity?) {
-        _uiState.update { it.copy(selectedRarity = rarity) }
+        _uiState.value = _uiState.value.copy(selectedRarity = rarity)
     }
 }

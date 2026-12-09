@@ -14,29 +14,36 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Où en est l'ouverture du paquet. sealed : l'écran doit traiter chaque cas, le compilateur le vérifie. */
-sealed interface PackState {
+/** Où en est l'ouverture du paquet. */
+enum class PackStatus {
     /** Aucun paquet ouvert pour l'instant. */
-    data object Idle : PackState
+    IDLE,
 
     /** Appels au Store en cours. */
-    data object Opening : PackState
+    OPENING,
 
-    /** `packNumber` change à chaque paquet : l'écran s'en sert pour rejouer l'animation de retournement. */
-    data class Opened(val cards: List<GameCard>, val packNumber: Int) : PackState
+    /** Le paquet est ouvert : ses cartes sont dans packCards. */
+    OPENED,
 
-    /** Message à afficher (texte de strings.xml) ; `canRetry` = afficher le bouton « Réessayer ». */
-    data class Error(@StringRes val messageRes: Int, val canRetry: Boolean) : PackState
+    /** Erreur : le message est dans errorMessageRes. */
+    ERROR,
 }
 
 data class ShopUiState(
     val coins: Int = 0,
     val isFreePackAvailable: Boolean = false,
-    val packState: PackState = PackState.Idle,
+    val packStatus: PackStatus = PackStatus.IDLE,
+    /** Les 5 cartes du dernier paquet ouvert (utilisé quand packStatus = OPENED). */
+    val packCards: List<GameCard> = emptyList(),
+    /** Change à chaque paquet : l'écran s'en sert pour rejouer l'animation de retournement. */
+    val packNumber: Int = 0,
+    /** Message à afficher, texte de strings.xml (utilisé quand packStatus = ERROR). */
+    @StringRes val errorMessageRes: Int = 0,
+    /** true = afficher le bouton « Réessayer » avec le message d'erreur. */
+    val canRetry: Boolean = false,
 )
 
 /**
@@ -60,7 +67,7 @@ class ShopViewModel @Inject constructor(
         viewModelScope.launch {
             // Le solde et le paquet gratuit se mettent à jour tout seuls après chaque ouverture.
             playerRepository.observePlayer().collect { player ->
-                _uiState.update { it.copy(coins = player.coins, isFreePackAvailable = player.isFreePackAvailable) }
+                _uiState.value = _uiState.value.copy(coins = player.coins, isFreePackAvailable = player.isFreePackAvailable)
             }
         }
     }
@@ -83,21 +90,30 @@ class ShopViewModel @Inject constructor(
     }
 
     fun onRetry() {
-        val payment = lastPayment ?: return
+        val payment = lastPayment
+        if (payment == null) {
+            return // aucun paquet n'a encore été tenté
+        }
         openPack(payment)
     }
 
     private fun openPack(payment: PackPayment) {
-        if (_uiState.value.packState == PackState.Opening) return // évite un double clic
+        if (_uiState.value.packStatus == PackStatus.OPENING) {
+            return // évite un double clic
+        }
         lastPayment = payment
-        _uiState.update { it.copy(packState = PackState.Opening) }
+        _uiState.value = _uiState.value.copy(packStatus = PackStatus.OPENING)
 
         viewModelScope.launch {
             val result = collectionRepository.openPack(payment)
             val cards = result.getOrNull()
             if (cards != null) {
-                nbOpenedPacks++
-                _uiState.update { it.copy(packState = PackState.Opened(cards, packNumber = nbOpenedPacks)) }
+                nbOpenedPacks = nbOpenedPacks + 1
+                _uiState.value = _uiState.value.copy(
+                    packStatus = PackStatus.OPENED,
+                    packCards = cards,
+                    packNumber = nbOpenedPacks,
+                )
             } else {
                 showErrorFor(result.exceptionOrNull(), payment)
             }
@@ -106,16 +122,20 @@ class ShopViewModel @Inject constructor(
 
     /** Traduit l'erreur du repository en message pour le joueur. */
     private fun showErrorFor(e: Throwable?, payment: PackPayment) {
-        when {
-            e is PaymentRefusedException && payment == PackPayment.FREE ->
-                showError(R.string.shop_free_pack_taken, canRetry = false)
-            e is PaymentRefusedException ->
-                showError(R.string.shop_not_enough_coins, canRetry = false)
-            else -> showError(R.string.shop_network_error, canRetry = true)
+        if (e is PaymentRefusedException && payment == PackPayment.FREE) {
+            showError(R.string.shop_free_pack_taken, canRetry = false)
+        } else if (e is PaymentRefusedException) {
+            showError(R.string.shop_not_enough_coins, canRetry = false)
+        } else {
+            showError(R.string.shop_network_error, canRetry = true)
         }
     }
 
     private fun showError(@StringRes messageRes: Int, canRetry: Boolean) {
-        _uiState.update { it.copy(packState = PackState.Error(messageRes, canRetry)) }
+        _uiState.value = _uiState.value.copy(
+            packStatus = PackStatus.ERROR,
+            errorMessageRes = messageRes,
+            canRetry = canRetry,
+        )
     }
 }

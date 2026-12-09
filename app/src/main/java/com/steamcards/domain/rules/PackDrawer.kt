@@ -14,7 +14,15 @@ object PackDrawer {
      * `random` est un paramètre pour que les tests utilisent Random(seed) et obtiennent toujours le même tirage.
      */
     fun drawPack(catalog: List<GameCard>, random: Random = Random.Default): List<GameCard> {
-        require(catalog.isNotEmpty()) { "Impossible de tirer un paquet dans un catalogue vide" }
-        return List(CardRules.CARDS_PER_PACK) { catalog.random(random) }
+        if (catalog.isEmpty()) {
+            throw IllegalArgumentException("Impossible de tirer un paquet dans un catalogue vide")
+        }
+
+        val pack = ArrayList<GameCard>()
+        for (i in 0 until CardRules.CARDS_PER_PACK) {
+            val index = random.nextInt(catalog.size)
+            pack.add(catalog[index])
+        }
+        return pack
     }
 }

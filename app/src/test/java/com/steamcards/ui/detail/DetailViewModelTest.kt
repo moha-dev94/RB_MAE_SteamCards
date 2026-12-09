@@ -32,10 +32,10 @@ class DetailViewModelTest {
         catalogRepository.games.value = mapOf(730 to card)
 
         val viewModel = createViewModel(appId = 730)
-        assertEquals(DetailUiState.Loading, viewModel.uiState.value)
+        assertEquals(DetailUiState(isLoading = true, card = null), viewModel.uiState.value)
         advanceUntilIdle()
 
-        assertEquals(DetailUiState.Success(card), viewModel.uiState.value)
+        assertEquals(DetailUiState(isLoading = false, card = card), viewModel.uiState.value)
     }
 
     @Test
@@ -43,13 +43,13 @@ class DetailViewModelTest {
         val viewModel = createViewModel(appId = 999)
         advanceUntilIdle()
 
-        assertEquals(DetailUiState.NotFound, viewModel.uiState.value)
+        assertEquals(DetailUiState(isLoading = false, card = null), viewModel.uiState.value)
     }
 
     @Test
     fun missingArgument_isNotFound() = runTest {
         val viewModel = createViewModel(appId = null)
 
-        assertEquals(DetailUiState.NotFound, viewModel.uiState.value)
+        assertEquals(DetailUiState(isLoading = false, card = null), viewModel.uiState.value)
     }
 }

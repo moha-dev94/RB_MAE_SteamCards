@@ -9,9 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -54,32 +51,39 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun syncCatalog() {
-        _uiState.update { it.copy(catalogStatus = CatalogStatus.LOADING) }
+        _uiState.value = _uiState.value.copy(catalogStatus = CatalogStatus.LOADING)
         viewModelScope.launch {
             val result = catalogRepository.syncCatalogIfNeeded()
-            val status = if (result.isSuccess) CatalogStatus.READY else CatalogStatus.ERROR
-            _uiState.update { it.copy(catalogStatus = status) }
+            if (result.isSuccess) {
+                _uiState.value = _uiState.value.copy(catalogStatus = CatalogStatus.READY)
+            } else {
+                _uiState.value = _uiState.value.copy(catalogStatus = CatalogStatus.ERROR)
+            }
         }
     }
 
+    /**
+     * Trois écoutes séparées : chacune met à jour sa partie de l'écran dès que sa donnée change.
+     * collect() écoute en continu, tant que le ViewModel existe.
+     */
     private fun observePlayerStats() {
         viewModelScope.launch {
-            // combine : à chaque changement d'un des trois flux, ce bloc reçoit la dernière valeur des trois.
-            combine(
-                playerRepository.observePlayer(),
-                collectionRepository.observeNbCards(),
-                playerRepository.observeDuelRecord(),
-            ) { player, nbCards, duelRecord ->
-                _uiState.update {
-                    it.copy(
-                        coins = player.coins,
-                        isFreePackAvailable = player.isFreePackAvailable,
-                        nbCards = nbCards,
-                        wins = duelRecord.wins,
-                        losses = duelRecord.losses,
-                    )
-                }
-            }.collect() // collect() démarre l'écoute ; elle dure tant que le ViewModel existe
+            playerRepository.observePlayer().collect { player ->
+                _uiState.value = _uiState.value.copy(
+                    coins = player.coins,
+                    isFreePackAvailable = player.isFreePackAvailable,
+                )
+            }
+        }
+        viewModelScope.launch {
+            collectionRepository.observeNbCards().collect { nbCards ->
+                _uiState.value = _uiState.value.copy(nbCards = nbCards)
+            }
+        }
+        viewModelScope.launch {
+            playerRepository.observeDuelRecord().collect { duelRecord ->
+                _uiState.value = _uiState.value.copy(wins = duelRecord.wins, losses = duelRecord.losses)
+            }
         }
     }
 }
