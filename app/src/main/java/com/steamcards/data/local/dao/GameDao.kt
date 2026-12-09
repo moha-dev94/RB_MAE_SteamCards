@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Query
 import androidx.room.Upsert
 import com.steamcards.data.local.entity.GameEntity
+import com.steamcards.data.local.entity.RarityCountRow
 import kotlinx.coroutines.flow.Flow
 
 /** Accès à la table `games` (le catalogue). Room écrit le code SQL d'implémentation à notre place. */
@@ -13,6 +14,18 @@ interface GameDao {
     /** 0 au tout premier lancement : il faut alors télécharger le catalogue SteamSpy. */
     @Query("SELECT COUNT(*) FROM games")
     suspend fun countGames(): Int
+
+    /** Nombre de jeux du catalogue, suivi en continu : l'accueil le voit augmenter pendant le téléchargement. */
+    @Query("SELECT COUNT(*) FROM games")
+    fun observeNbGames(): Flow<Int>
+
+    /** Nombre de jeux du catalogue pour chaque rareté (progression de l'album). Une ligne par rareté. */
+    @Query("SELECT rarity, COUNT(*) AS nbGames FROM games GROUP BY rarity")
+    fun observeNbGamesByRarity(): Flow<List<RarityCountRow>>
+
+    /** Nombre de jeux dont le rang est entre minRank (exclu) et maxRank (inclus) : 0 = page pas encore téléchargée. */
+    @Query("SELECT COUNT(*) FROM games WHERE popularityRank > :minRank AND popularityRank <= :maxRank")
+    suspend fun countGamesBetweenRanks(minRank: Int, maxRank: Int): Int
 
     /** Tout le catalogue (environ 1 000 lignes) : sert au tirage des paquets et à la synchronisation. */
     @Query("SELECT * FROM games ORDER BY popularityRank")

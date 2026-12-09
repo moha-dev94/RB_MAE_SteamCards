@@ -2,6 +2,7 @@ package com.steamcards.data.local
 
 import androidx.room.Database
 import androidx.room.RoomDatabase
+import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.steamcards.data.local.dao.DuelResultDao
 import com.steamcards.data.local.dao.GameDao
@@ -16,7 +17,8 @@ import com.steamcards.domain.rules.CardRules
 /**
  * La base Room de l'application (fichier steamcards.db) : 4 tables, une par Entity.
  * Room génère l'implémentation de cette classe abstraite et de chaque DAO à la compilation (KSP).
- * exportSchema = false : pas d'historique de schéma à garder tant qu'on reste en version 1.
+ * Version 2 : la table `player` compte les paquets gratuits par période de 10 minutes (voir MIGRATION_1_TO_2).
+ * exportSchema = false : pas d'historique de schéma exporté dans un fichier.
  */
 @Database(
     entities = [
@@ -25,7 +27,7 @@ import com.steamcards.domain.rules.CardRules
         PlayerEntity::class,
         DuelResultEntity::class,
     ],
-    version = 1,
+    version = 2,
     exportSchema = false,
 )
 abstract class SteamCardsDatabase : RoomDatabase() {
@@ -44,9 +46,36 @@ abstract class SteamCardsDatabase : RoomDatabase() {
         val createPlayerOnFirstLaunch = object : Callback() {
             override fun onCreate(db: SupportSQLiteDatabase) {
                 db.execSQL(
-                    "INSERT INTO player (id, coins, lastFreePackDay, lastCatalogSync) " +
-                        "VALUES (${PlayerEntity.SINGLE_PLAYER_ID}, ${CardRules.STARTING_COINS}, NULL, 0)",
+                    "INSERT INTO player (id, coins, freePackPeriod, nbFreePacksTaken, lastCatalogSync) " +
+                        "VALUES (${PlayerEntity.SINGLE_PLAYER_ID}, ${CardRules.STARTING_COINS}, 0, 0, 0)",
                 )
+            }
+        }
+
+        /**
+         * Passage de la version 1 à la version 2, sans perdre l'album ni le catalogue :
+         * seule la table `player` change (lastFreePackDay est remplacée par freePackPeriod et nbFreePacksTaken).
+         * SQLite ne sait pas supprimer une colonne sur les anciens Android : on crée une nouvelle table,
+         * on y recopie le joueur, puis on remplace l'ancienne.
+         */
+        val MIGRATION_1_TO_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    "CREATE TABLE player_new (" +
+                        "id INTEGER NOT NULL, " +
+                        "coins INTEGER NOT NULL, " +
+                        "freePackPeriod INTEGER NOT NULL, " +
+                        "nbFreePacksTaken INTEGER NOT NULL, " +
+                        "lastCatalogSync INTEGER NOT NULL, " +
+                        "PRIMARY KEY(id))",
+                )
+                // +400 pièces : la différence entre les nouvelles pièces de départ (500) et les anciennes (100).
+                db.execSQL(
+                    "INSERT INTO player_new (id, coins, freePackPeriod, nbFreePacksTaken, lastCatalogSync) " +
+                        "SELECT id, coins + 400, 0, 0, lastCatalogSync FROM player",
+                )
+                db.execSQL("DROP TABLE player")
+                db.execSQL("ALTER TABLE player_new RENAME TO player")
             }
         }
     }

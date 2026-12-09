@@ -25,20 +25,31 @@ class ShopViewModelTest {
 
     private fun createViewModel() = ShopViewModel(collectionRepository, playerRepository)
 
+    /** Vérifie que l'écran affiche l'erreur attendue. */
+    private fun assertError(viewModel: ShopViewModel, messageRes: Int, canRetry: Boolean) {
+        val state = viewModel.uiState.value
+        assertEquals(PackStatus.ERROR, state.packStatus)
+        assertEquals(messageRes, state.errorMessageRes)
+        assertEquals(canRetry, state.canRetry)
+    }
+
     @Test
-    fun freePack_canBeOpenedOnlyOncePerDay() = runTest {
+    fun freePacks_fiveCanBeOpenedThenNoMore() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onOpenFreePack()
-        advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.packState is PackState.Opened)
+        for (i in 1..5) {
+            viewModel.onOpenFreePack()
+            advanceUntilIdle()
+            assertEquals(PackStatus.OPENED, viewModel.uiState.value.packStatus)
+        }
+        assertEquals(0, viewModel.uiState.value.nbFreePacksLeft)
         assertFalse(viewModel.uiState.value.isFreePackAvailable)
 
         viewModel.onOpenFreePack()
         advanceUntilIdle()
-        assertEquals(PackState.Error(R.string.shop_free_pack_taken, canRetry = false), viewModel.uiState.value.packState)
-        assertEquals(listOf(PackPayment.FREE), collectionRepository.payments) // le 2e clic n'a rien demandé
+        assertError(viewModel, R.string.shop_free_pack_taken, canRetry = false)
+        assertEquals(5, collectionRepository.payments.size) // le 6e clic n'a rien demandé
     }
 
     @Test
@@ -51,7 +62,7 @@ class ShopViewModelTest {
         advanceUntilIdle()
 
         assertEquals(150, viewModel.uiState.value.coins)
-        assertTrue(viewModel.uiState.value.packState is PackState.Opened)
+        assertEquals(PackStatus.OPENED, viewModel.uiState.value.packStatus)
     }
 
     @Test
@@ -63,7 +74,7 @@ class ShopViewModelTest {
         viewModel.onBuyPack()
         advanceUntilIdle()
 
-        assertEquals(PackState.Error(R.string.shop_not_enough_coins, canRetry = false), viewModel.uiState.value.packState)
+        assertError(viewModel, R.string.shop_not_enough_coins, canRetry = false)
         assertTrue(collectionRepository.payments.isEmpty())
     }
 
@@ -75,13 +86,13 @@ class ShopViewModelTest {
 
         viewModel.onOpenFreePack()
         advanceUntilIdle()
-        assertEquals(PackState.Error(R.string.shop_network_error, canRetry = true), viewModel.uiState.value.packState)
+        assertError(viewModel, R.string.shop_network_error, canRetry = true)
         assertTrue(viewModel.uiState.value.isFreePackAvailable) // rien n'a été consommé
 
         collectionRepository.isNetworkAvailable = true
         viewModel.onRetry()
         advanceUntilIdle()
-        assertTrue(viewModel.uiState.value.packState is PackState.Opened)
+        assertEquals(PackStatus.OPENED, viewModel.uiState.value.packStatus)
         assertEquals(listOf(PackPayment.FREE, PackPayment.FREE), collectionRepository.payments) // même paiement réessayé
     }
 
@@ -93,11 +104,11 @@ class ShopViewModelTest {
 
         viewModel.onBuyPack()
         advanceUntilIdle()
-        val firstPack = viewModel.uiState.value.packState as PackState.Opened
+        val firstPackNumber = viewModel.uiState.value.packNumber
         viewModel.onBuyPack()
         advanceUntilIdle()
-        val secondPack = viewModel.uiState.value.packState as PackState.Opened
+        val secondPackNumber = viewModel.uiState.value.packNumber
 
-        assertEquals(firstPack.packNumber + 1, secondPack.packNumber)
+        assertEquals(firstPackNumber + 1, secondPackNumber)
     }
 }

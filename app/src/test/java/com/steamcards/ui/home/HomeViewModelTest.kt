@@ -2,6 +2,7 @@ package com.steamcards.ui.home
 
 import com.steamcards.MainDispatcherRule
 import com.steamcards.domain.model.DuelRecord
+import com.steamcards.domain.rules.CardRules
 import com.steamcards.fake.FakeCatalogRepository
 import com.steamcards.fake.FakeCollectionRepository
 import com.steamcards.fake.FakePlayerRepository
@@ -52,12 +53,41 @@ class HomeViewModelTest {
     }
 
     @Test
+    fun morePages_areDownloadedOnlyOnceTheCatalogIsReady() = runTest {
+        catalogRepository.nextResult = Result.failure(IOException("Pas de réseau"))
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertEquals(0, catalogRepository.downloadMissingPagesCallCount) // pas de première page : on n'essaie pas la suite
+
+        catalogRepository.nextResult = Result.success(Unit)
+        viewModel.onRetry()
+        advanceUntilIdle()
+        viewModel.onRetry() // un 2e « Réessayer » ne relance pas un 2e téléchargement
+        advanceUntilIdle()
+
+        assertEquals(1, catalogRepository.downloadMissingPagesCallCount)
+    }
+
+    @Test
+    fun catalogSize_followsDownloadedPages() = runTest {
+        catalogRepository.nbGames.value = 1000
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        assertEquals(1000, viewModel.uiState.value.nbGames)
+
+        catalogRepository.nbGames.value = 2000 // une nouvelle page vient d'arriver
+        advanceUntilIdle()
+
+        assertEquals(2000, viewModel.uiState.value.nbGames)
+    }
+
+    @Test
     fun showsPlayerStatsAndFollowsChanges() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
-        assertEquals(100, viewModel.uiState.value.coins)
+        assertEquals(CardRules.STARTING_COINS, viewModel.uiState.value.coins)
 
-        playerRepository.player.value = playerRepository.player.value.copy(coins = 230, isFreePackAvailable = false)
+        playerRepository.player.value = playerRepository.player.value.copy(coins = 230, nbFreePacksLeft = 0)
         collectionRepository.nbCards.value = 12
         playerRepository.duelRecord.value = DuelRecord(wins = 3, losses = 1)
         advanceUntilIdle()

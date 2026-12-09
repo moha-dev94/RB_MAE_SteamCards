@@ -60,9 +60,9 @@ class DuelEngineTest {
         assertEquals(DuelOutcome.LOSS, DuelEngine.outcomeOf(DuelState(playerScore = 100, computerScore = 150)))
         assertEquals(DuelOutcome.DRAW, DuelEngine.outcomeOf(DuelState(playerScore = 150, computerScore = 150)))
 
-        assertEquals(100, DuelEngine.coinsFor(DuelOutcome.WIN))
-        assertEquals(30, DuelEngine.coinsFor(DuelOutcome.LOSS))
-        assertEquals(30, DuelEngine.coinsFor(DuelOutcome.DRAW))
+        assertEquals(150, DuelEngine.coinsFor(DuelOutcome.WIN))
+        assertEquals(50, DuelEngine.coinsFor(DuelOutcome.LOSS))
+        assertEquals(50, DuelEngine.coinsFor(DuelOutcome.DRAW))
     }
 
     @Test

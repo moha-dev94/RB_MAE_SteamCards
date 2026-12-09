@@ -23,8 +23,10 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.steamcards.R
+import com.steamcards.domain.rules.CardRules
 import com.steamcards.ui.components.ErrorState
 import com.steamcards.ui.components.LoadingState
+import com.steamcards.ui.components.formatHour
 import com.steamcards.ui.theme.SteamCardsTheme
 
 /**
@@ -69,11 +71,14 @@ private fun HomeContent(uiState: HomeUiState, onOpenShop: () -> Unit) {
         PlayerSummary(uiState)
         Button(
             onClick = onOpenShop,
-            enabled = uiState.isFreePackAvailable, // grisé si le paquet du jour est déjà pris
+            enabled = uiState.isFreePackAvailable, // grisé quand les 5 paquets gratuits ont été pris
             modifier = Modifier.fillMaxWidth(),
         ) {
-            val label = if (uiState.isFreePackAvailable) R.string.home_free_pack_available else R.string.home_free_pack_taken
-            Text(stringResource(label))
+            if (uiState.isFreePackAvailable) {
+                Text(stringResource(R.string.home_free_pack_available, uiState.nbFreePacksLeft, CardRules.FREE_PACKS_PER_PERIOD))
+            } else {
+                Text(stringResource(R.string.home_free_pack_taken, formatHour(uiState.nextFreePacksAt)))
+            }
         }
     }
 }
@@ -88,6 +93,7 @@ private fun PlayerSummary(uiState: HomeUiState) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(stringResource(R.string.home_coins, uiState.coins), style = MaterialTheme.typography.titleLarge)
             Text(stringResource(R.string.home_card_count, uiState.nbCards))
+            Text(stringResource(R.string.home_catalog_size, uiState.nbGames))
             Text(stringResource(R.string.home_duel_record, uiState.wins, uiState.losses))
         }
     }
@@ -103,7 +109,9 @@ private fun HomeScreenPreview() {
                     catalogStatus = CatalogStatus.READY,
                     coins = 230,
                     isFreePackAvailable = true,
+                    nbFreePacksLeft = 3,
                     nbCards = 12,
+                    nbGames = 5000,
                     wins = 3,
                     losses = 1,
                 ),

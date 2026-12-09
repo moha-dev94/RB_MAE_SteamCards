@@ -44,7 +44,7 @@ class CatalogRepositoryImplTest {
     fun emptyCatalog_isDownloadedWithRanksInJsonOrder() = runTest {
         givenCatalogSize(0)
         givenLastSyncHoursAgo(null)
-        whenever(steamSpyApi.getTopGames()).thenReturn(steamSpyResponse(570, 730))
+        whenever(steamSpyApi.getTopGames(0)).thenReturn(steamSpyResponse(570, 730))
 
         val result = repository.syncCatalogIfNeeded()
 
@@ -63,18 +63,18 @@ class CatalogRepositoryImplTest {
         val result = repository.syncCatalogIfNeeded()
 
         assertTrue(result.isSuccess)
-        verify(steamSpyApi, never()).getTopGames()
+        verify(steamSpyApi, never()).getTopGames(any())
     }
 
     @Test
     fun catalogOlderThan24Hours_isDownloadedAgain() = runTest {
         givenCatalogSize(1000)
         givenLastSyncHoursAgo(25)
-        whenever(steamSpyApi.getTopGames()).thenReturn(steamSpyResponse(730))
+        whenever(steamSpyApi.getTopGames(0)).thenReturn(steamSpyResponse(730))
 
         repository.syncCatalogIfNeeded()
 
-        verify(steamSpyApi).getTopGames()
+        verify(steamSpyApi).getTopGames(0)
     }
 
     @Test
@@ -82,7 +82,7 @@ class CatalogRepositoryImplTest {
         givenCatalogSize(1000)
         givenLastSyncHoursAgo(25)
         // thenAnswer : Mockito refuse thenThrow(IOException) sur une fonction Kotlin (exception « vérifiée »).
-        whenever(steamSpyApi.getTopGames()).thenAnswer { throw IOException("Pas de réseau") }
+        whenever(steamSpyApi.getTopGames(0)).thenAnswer { throw IOException("Pas de réseau") }
 
         val result = repository.syncCatalogIfNeeded()
 
@@ -94,7 +94,7 @@ class CatalogRepositoryImplTest {
     fun networkError_withEmptyCatalog_isAFailure() = runTest {
         givenCatalogSize(0)
         givenLastSyncHoursAgo(null)
-        whenever(steamSpyApi.getTopGames()).thenAnswer { throw IOException("Pas de réseau") }
+        whenever(steamSpyApi.getTopGames(0)).thenAnswer { throw IOException("Pas de réseau") }
 
         val result = repository.syncCatalogIfNeeded()
 
@@ -111,13 +111,40 @@ class CatalogRepositoryImplTest {
             shortDescription = "Un jeu de tir", headerImageUrl = "https://exemple/730.jpg",
         )
         whenever(gameDao.getAllGames()).thenReturn(listOf(ownedGame))
-        whenever(steamSpyApi.getTopGames()).thenReturn(steamSpyResponse(730))
+        whenever(steamSpyApi.getTopGames(0)).thenReturn(steamSpyResponse(730))
 
         repository.syncCatalogIfNeeded()
 
         val savedGame = captureSavedGames().single()
         assertEquals("Un jeu de tir", savedGame.shortDescription)
         assertEquals("https://exemple/730.jpg", savedGame.headerImageUrl)
+    }
+
+    @Test
+    fun missingPage_isDownloadedWithRanksAfterThePreviousPages() = runTest {
+        // Toutes les pages sont déjà en base, sauf la page 1 (rangs 1 001 à 2 000).
+        whenever(gameDao.countGamesBetweenRanks(any(), any())).thenReturn(1000)
+        whenever(gameDao.countGamesBetweenRanks(1000, 2000)).thenReturn(0)
+        whenever(steamSpyApi.getTopGames(1)).thenReturn(steamSpyResponse(111, 222))
+
+        repository.downloadMissingPages() // runTest saute l'attente de 61 s
+
+        verify(steamSpyApi).getTopGames(1)
+        verify(steamSpyApi, never()).getTopGames(2)
+        val savedGames = captureSavedGames()
+        assertEquals(listOf(1001, 1002), savedGames.map { it.popularityRank })
+    }
+
+    @Test
+    fun missingPages_networkError_stopsWithoutCrashing() = runTest {
+        whenever(gameDao.countGamesBetweenRanks(any(), any())).thenReturn(0) // aucune page suivante en base
+        whenever(steamSpyApi.getTopGames(any())).thenAnswer { throw IOException("Pas de réseau") }
+
+        repository.downloadMissingPages()
+
+        verify(steamSpyApi).getTopGames(1) // essaie la page 1…
+        verify(steamSpyApi, never()).getTopGames(2) // …puis s'arrête
+        verify(gameDao, never()).upsertGames(any())
     }
 
     // --- Outils pour préparer les tests ---
@@ -130,7 +157,7 @@ class CatalogRepositoryImplTest {
     private suspend fun givenLastSyncHoursAgo(hours: Long?) {
         val lastSync = if (hours == null) 0L else now.toEpochMilli() - TimeUnit.HOURS.toMillis(hours)
         whenever(playerDao.getPlayer())
-            .thenReturn(PlayerEntity(coins = 100, lastFreePackDay = null, lastCatalogSync = lastSync))
+            .thenReturn(PlayerEntity(coins = 100, freePackPeriod = 0, nbFreePacksTaken = 0, lastCatalogSync = lastSync))
     }
 
     private fun steamSpyResponse(vararg appIds: Int): Map<String, SteamSpyGameDto> =

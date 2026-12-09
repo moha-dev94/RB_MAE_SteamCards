@@ -7,6 +7,7 @@ import com.steamcards.data.local.entity.DuelResultEntity
 import com.steamcards.data.local.entity.PlayerEntity
 import com.steamcards.domain.model.DuelOutcome
 import com.steamcards.domain.model.DuelState
+import com.steamcards.domain.rules.CardRules
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
@@ -30,14 +31,26 @@ class PlayerRepositoryImplTest {
     private val repository = PlayerRepositoryImpl(playerDao, duelResultDao, transactionRunner, fixedClock)
 
     @Test
-    fun freePack_isAvailableUnlessTakenToday() = runTest {
-        whenever(playerDao.observePlayer()).thenReturn(
-            flowOf(PlayerEntity(coins = 100, lastFreePackDay = "2026-11-29", lastCatalogSync = 0)),
-        )
-        assertEquals(true, repository.observePlayer().first().isFreePackAvailable)
+    fun freePacks_areFullInANewPeriodAndCountedInTheCurrentOne() = runTest {
+        val currentPeriod = CardRules.freePackPeriodAt(fixedClock.millis())
 
+        // Les 5 paquets ont été pris dans la période précédente : le stock est de nouveau plein.
         whenever(playerDao.observePlayer()).thenReturn(
-            flowOf(PlayerEntity(coins = 100, lastFreePackDay = "2026-11-30", lastCatalogSync = 0)),
+            flowOf(PlayerEntity(coins = 100, freePackPeriod = currentPeriod - 1, nbFreePacksTaken = 5, lastCatalogSync = 0)),
+        )
+        assertEquals(5, repository.observePlayer().first().nbFreePacksLeft)
+
+        // 2 paquets pris dans la période en cours : il en reste 3, et le stock revient à 12:10.
+        whenever(playerDao.observePlayer()).thenReturn(
+            flowOf(PlayerEntity(coins = 100, freePackPeriod = currentPeriod, nbFreePacksTaken = 2, lastCatalogSync = 0)),
+        )
+        val player = repository.observePlayer().first()
+        assertEquals(3, player.nbFreePacksLeft)
+        assertEquals(Instant.parse("2026-11-30T12:10:00Z").toEpochMilli(), player.nextFreePacksAt)
+
+        // Les 5 paquets pris dans la période en cours : plus aucun.
+        whenever(playerDao.observePlayer()).thenReturn(
+            flowOf(PlayerEntity(coins = 100, freePackPeriod = currentPeriod, nbFreePacksTaken = 5, lastCatalogSync = 0)),
         )
         assertEquals(false, repository.observePlayer().first().isFreePackAvailable)
     }

@@ -38,6 +38,17 @@ interface OwnedCardDao {
     @Query("UPDATE owned_cards SET quantity = quantity + 1 WHERE appId = :appId")
     suspend fun incrementQuantity(appId: Int)
 
+    /** Nombre d'exemplaires possédés d'un jeu, suivi en continu ; null si le joueur ne l'a pas. */
+    @Query("SELECT quantity FROM owned_cards WHERE appId = :appId")
+    fun observeQuantity(appId: Int): Flow<Int?>
+
+    /**
+     * Retire un exemplaire, seulement s'il en reste au moins 2 : on ne peut vendre que des doublons.
+     * Renvoie 1 si c'est fait, 0 sinon.
+     */
+    @Query("UPDATE owned_cards SET quantity = quantity - 1 WHERE appId = :appId AND quantity > 1")
+    suspend fun removeOneDuplicate(appId: Int): Int
+
     /**
      * Ajoute une carte à l'album : nouvelle carte → quantité 1, doublon → quantité + 1.
      * @Transaction garantit que les deux requêtes s'exécutent ensemble ou pas du tout.

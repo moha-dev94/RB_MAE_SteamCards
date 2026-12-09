@@ -4,6 +4,7 @@ import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.steamcards.data.local.entity.GameEntity
+import com.steamcards.domain.rules.CardRules
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
@@ -51,26 +52,29 @@ class SteamCardsDatabaseTest {
     @Test
     fun newDatabase_startsWithOnePlayerAndStartingCoins() = runTest {
         val player = database.playerDao().getPlayer()
-        assertEquals(100, player?.coins)
-        assertEquals(null, player?.lastFreePackDay)
+        assertEquals(CardRules.STARTING_COINS, player?.coins)
+        assertEquals(0, player?.nbFreePacksTaken)
     }
 
     @Test
     fun spendCoins_refusesWhenBalanceIsTooLow() = runTest {
         val playerDao = database.playerDao()
 
-        assertEquals(1, playerDao.spendCoins(100))
+        assertEquals(1, playerDao.spendCoins(CardRules.STARTING_COINS))
         assertEquals(0, playerDao.spendCoins(100))
         assertEquals(0, playerDao.getPlayer()?.coins)
     }
 
     @Test
-    fun freePack_canBeTakenOnlyOncePerDay() = runTest {
+    fun freePacks_fivePerPeriod() = runTest {
         val playerDao = database.playerDao()
 
-        assertEquals(1, playerDao.takeFreePack(today = "2026-11-30"))
-        assertEquals(0, playerDao.takeFreePack(today = "2026-11-30"))
-        assertEquals(1, playerDao.takeFreePack(today = "2026-12-01"))
+        for (i in 1..5) {
+            assertEquals(1, playerDao.takeFreePack(period = 100, maxPacks = 5))
+        }
+        assertEquals(0, playerDao.takeFreePack(period = 100, maxPacks = 5)) // le 6e est refusé
+        assertEquals(1, playerDao.takeFreePack(period = 101, maxPacks = 5)) // nouvelle période : stock plein
+        assertEquals(1, playerDao.getPlayer()?.nbFreePacksTaken)
     }
 
     private fun sampleGame(appId: Int) = GameEntity(

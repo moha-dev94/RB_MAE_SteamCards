@@ -8,14 +8,48 @@ class CardRulesTest {
 
     @Test
     fun rarity_followsPopularityRankThresholds() {
+        // Seuils pour un catalogue de 5 000 jeux : 2 %, 10 % et 35 %.
         assertEquals(Rarity.LEGENDARY, CardRules.rarityForRank(1))
-        assertEquals(Rarity.LEGENDARY, CardRules.rarityForRank(20))
-        assertEquals(Rarity.EPIC, CardRules.rarityForRank(21))
-        assertEquals(Rarity.EPIC, CardRules.rarityForRank(100))
-        assertEquals(Rarity.RARE, CardRules.rarityForRank(101))
-        assertEquals(Rarity.RARE, CardRules.rarityForRank(350))
-        assertEquals(Rarity.COMMON, CardRules.rarityForRank(351))
-        assertEquals(Rarity.COMMON, CardRules.rarityForRank(1000))
+        assertEquals(Rarity.LEGENDARY, CardRules.rarityForRank(100))
+        assertEquals(Rarity.EPIC, CardRules.rarityForRank(101))
+        assertEquals(Rarity.EPIC, CardRules.rarityForRank(500))
+        assertEquals(Rarity.RARE, CardRules.rarityForRank(501))
+        assertEquals(Rarity.RARE, CardRules.rarityForRank(1750))
+        assertEquals(Rarity.COMMON, CardRules.rarityForRank(1751))
+        assertEquals(Rarity.COMMON, CardRules.rarityForRank(5000))
+    }
+
+    @Test
+    fun rarityThresholds_arePercentagesOfTheCatalog() {
+        assertEquals(CardRules.CATALOG_SIZE * 2 / 100, CardRules.LEGENDARY_MAX_RANK)
+        assertEquals(CardRules.CATALOG_SIZE * 10 / 100, CardRules.EPIC_MAX_RANK)
+        assertEquals(CardRules.CATALOG_SIZE * 35 / 100, CardRules.RARE_MAX_RANK)
+    }
+
+    @Test
+    fun freePacks_periodsLastTenMinutes() {
+        val at1200 = 1_800_000_000_000L - 1_800_000_000_000L % CardRules.FREE_PACKS_PERIOD_MS // début d'une période
+        val at1209 = at1200 + 9 * 60 * 1000L
+        val at1210 = at1200 + 10 * 60 * 1000L
+
+        assertEquals(CardRules.freePackPeriodAt(at1200), CardRules.freePackPeriodAt(at1209)) // même période
+        assertEquals(CardRules.freePackPeriodAt(at1200) + 1, CardRules.freePackPeriodAt(at1210)) // période suivante
+        assertEquals(at1210, CardRules.nextFreePacksAt(at1209))
+    }
+
+    @Test
+    fun freePacks_stockIsFullInANewPeriodAndDecreasesInTheSamePeriod() {
+        assertEquals(5, CardRules.nbFreePacksLeft(periodOfLastFreePack = 41, nbFreePacksTaken = 5, currentPeriod = 42))
+        assertEquals(3, CardRules.nbFreePacksLeft(periodOfLastFreePack = 42, nbFreePacksTaken = 2, currentPeriod = 42))
+        assertEquals(0, CardRules.nbFreePacksLeft(periodOfLastFreePack = 42, nbFreePacksTaken = 5, currentPeriod = 42))
+    }
+
+    @Test
+    fun sellPrice_growsWithRarity() {
+        assertEquals(10, CardRules.sellPrice(Rarity.COMMON))
+        assertEquals(25, CardRules.sellPrice(Rarity.RARE))
+        assertEquals(60, CardRules.sellPrice(Rarity.EPIC))
+        assertEquals(150, CardRules.sellPrice(Rarity.LEGENDARY))
     }
 
     @Test

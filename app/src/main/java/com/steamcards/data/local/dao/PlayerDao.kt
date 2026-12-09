@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.Flow
 /**
  * Accès à la table `player`, qui n'a qu'une ligne (id = 1, voir PlayerEntity.SINGLE_PLAYER_ID),
  * créée à la création de la base (SteamCardsDatabase.createPlayerOnFirstLaunch).
- * Les règles « pas assez de pièces » et « un paquet gratuit par jour » sont vérifiées
+ * Les règles « pas assez de pièces » et « 5 paquets gratuits toutes les 10 minutes » sont vérifiées
  * directement dans le SQL : impossible de débiter deux fois, même en cliquant très vite.
  */
 @Dao
@@ -32,14 +32,19 @@ interface PlayerDao {
     suspend fun addCoins(amount: Int)
 
     /**
-     * Marque le paquet gratuit du jour `today` ("yyyy-MM-dd") comme pris.
-     * Renvoie 1 si c'est fait, 0 s'il avait déjà été pris aujourd'hui.
+     * Prend un paquet gratuit pendant la période `period` (voir CardRules.freePackPeriodAt).
+     * - nouvelle période : le compteur repart à 1 ;
+     * - même période : le compteur augmente de 1, seulement s'il reste des paquets (moins de maxPacks pris).
+     * Renvoie 1 si le paquet a été pris, 0 s'il n'en restait plus.
+     * (Dans le SET, SQLite utilise les anciennes valeurs de la ligne : l'ordre des deux lignes n'a pas d'importance.)
      */
     @Query(
-        "UPDATE player SET lastFreePackDay = :today " +
-            "WHERE id = 1 AND (lastFreePackDay IS NULL OR lastFreePackDay != :today)",
+        "UPDATE player SET " +
+            "nbFreePacksTaken = CASE WHEN freePackPeriod = :period THEN nbFreePacksTaken + 1 ELSE 1 END, " +
+            "freePackPeriod = :period " +
+            "WHERE id = 1 AND (freePackPeriod != :period OR nbFreePacksTaken < :maxPacks)",
     )
-    suspend fun takeFreePack(today: String): Int
+    suspend fun takeFreePack(period: Long, maxPacks: Int): Int
 
     @Query("UPDATE player SET lastCatalogSync = :timestamp WHERE id = 1")
     suspend fun setLastCatalogSync(timestamp: Long)

@@ -15,6 +15,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -31,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.steamcards.R
 import com.steamcards.domain.model.GameCard
 import com.steamcards.domain.model.Rarity
+import com.steamcards.domain.rules.CardRules
 import com.steamcards.ui.components.GameCardView
 import com.steamcards.ui.components.LoadingState
 import com.steamcards.ui.theme.SteamCardsTheme
@@ -45,6 +47,7 @@ fun DetailRoute(viewModel: DetailViewModel = hiltViewModel()) {
     DetailScreen(
         uiState = uiState,
         onOpenSteamPage = { appId -> uriHandler.openUri("$STEAM_STORE_PAGE_URL$appId") },
+        onSellDuplicate = viewModel::onSellDuplicate,
     )
 }
 
@@ -52,19 +55,35 @@ fun DetailRoute(viewModel: DetailViewModel = hiltViewModel()) {
 fun DetailScreen(
     uiState: DetailUiState,
     onOpenSteamPage: (appId: Int) -> Unit,
+    onSellDuplicate: () -> Unit,
 ) {
-    when (uiState) {
-        DetailUiState.Loading -> LoadingState()
-        DetailUiState.NotFound -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
+    val card = uiState.card
+    if (uiState.isLoading) {
+        LoadingState()
+    } else if (card == null) {
+        Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
             Text(stringResource(R.string.detail_not_found), textAlign = TextAlign.Center)
         }
-        is DetailUiState.Success -> CardDetail(card = uiState.card, onOpenSteamPage = onOpenSteamPage)
+    } else {
+        CardDetail(
+            card = card,
+            quantity = uiState.quantity,
+            canSellDuplicate = uiState.canSellDuplicate,
+            onOpenSteamPage = onOpenSteamPage,
+            onSellDuplicate = onSellDuplicate,
+        )
     }
 }
 
-/** La carte en grand, puis la description et le lien vers la page Steam. */
+/** La carte en grand, les exemplaires possédés, puis la description et le lien vers la page Steam. */
 @Composable
-private fun CardDetail(card: GameCard, onOpenSteamPage: (appId: Int) -> Unit) {
+private fun CardDetail(
+    card: GameCard,
+    quantity: Int,
+    canSellDuplicate: Boolean,
+    onOpenSteamPage: (appId: Int) -> Unit,
+    onSellDuplicate: () -> Unit,
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -75,6 +94,13 @@ private fun CardDetail(card: GameCard, onOpenSteamPage: (appId: Int) -> Unit) {
     ) {
         // widthIn : en paysage, la carte ne s'étire pas sur toute la largeur de l'écran.
         GameCardView(card = card, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth())
+        if (quantity > 0) {
+            Text(stringResource(R.string.detail_quantity, quantity), style = MaterialTheme.typography.titleSmall)
+            // Grisé tant que le joueur n'a qu'un exemplaire : on ne vend que les doublons.
+            OutlinedButton(onClick = onSellDuplicate, enabled = canSellDuplicate) {
+                Text(stringResource(R.string.detail_sell_duplicate, CardRules.sellPrice(card.rarity)))
+            }
+        }
         Text(
             text = card.shortDescription ?: stringResource(R.string.detail_no_description),
             style = MaterialTheme.typography.bodyLarge,
@@ -104,8 +130,10 @@ private fun DetailScreenPreview() {
     SteamCardsTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
             DetailScreen(
-                uiState = DetailUiState.Success(
-                    GameCard(
+                uiState = DetailUiState(
+                    isLoading = false,
+                    quantity = 2,
+                    card = GameCard(
                         appId = 413150,
                         name = "Stardew Valley",
                         developer = "ConcernedApe",
@@ -118,6 +146,7 @@ private fun DetailScreenPreview() {
                     ),
                 ),
                 onOpenSteamPage = {},
+                onSellDuplicate = {},
             )
         }
     }

@@ -11,8 +11,10 @@ import androidx.room.PrimaryKey
 data class PlayerEntity(
     @PrimaryKey val id: Int = SINGLE_PLAYER_ID,
     val coins: Int,
-    /** Jour du dernier paquet gratuit, au format "yyyy-MM-dd" ; null s'il n'en a jamais pris. */
-    val lastFreePackDay: String?,
+    /** Période de 10 minutes du dernier paquet gratuit pris (voir CardRules.freePackPeriodAt) ; 0 = jamais. */
+    val freePackPeriod: Long,
+    /** Nombre de paquets gratuits déjà pris pendant cette période (de 0 à 5). */
+    val nbFreePacksTaken: Int,
     /** Date du dernier téléchargement du catalogue SteamSpy (millisecondes) ; 0 = jamais. */
     val lastCatalogSync: Long,
 ) {

@@ -9,7 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -25,8 +24,17 @@ data class DuelSetupUiState(
     val canStartDuel: Boolean
         get() = selectedAppIds.size == DuelEngine.TEAM_SIZE
 
+    /** Somme des puissances des cartes choisies. */
     val teamPower: Int
-        get() = albumCards.filter { it.appId in selectedAppIds }.sumOf { it.power }
+        get() {
+            var total = 0
+            for (card in albumCards) {
+                if (selectedAppIds.contains(card.appId)) {
+                    total = total + card.power
+                }
+            }
+            return total
+        }
 }
 
 /** ViewModel de la préparation du duel : le joueur choisit 3 cartes de son album. */
@@ -41,21 +49,26 @@ class DuelSetupViewModel @Inject constructor(
     init {
         viewModelScope.launch {
             collectionRepository.observeAlbum().collect { ownedCards ->
-                _uiState.update { it.copy(isLoading = false, albumCards = ownedCards.map { owned -> owned.card }) }
+                val cards = ArrayList<GameCard>()
+                for (ownedCard in ownedCards) {
+                    cards.add(ownedCard.card)
+                }
+                _uiState.value = _uiState.value.copy(isLoading = false, albumCards = cards)
             }
         }
     }
 
     /** Un toucher sélectionne la carte, un second la désélectionne. Au-delà de 3, le toucher est ignoré. */
     fun onCardToggled(appId: Int) {
-        _uiState.update { state ->
-            val selected = state.selectedAppIds
-            val newSelection = when {
-                appId in selected -> selected - appId
-                selected.size < DuelEngine.TEAM_SIZE -> selected + appId
-                else -> selected // équipe déjà complète
-            }
-            state.copy(selectedAppIds = newSelection)
+        val state = _uiState.value
+        // Nouvelle liste (copie) : on ne modifie jamais la liste de l'état actuel.
+        val newSelection = ArrayList<Int>(state.selectedAppIds)
+        if (newSelection.contains(appId)) {
+            newSelection.remove(appId) // remove(Object) : enlève la valeur, pas la position
+        } else if (newSelection.size < DuelEngine.TEAM_SIZE) {
+            newSelection.add(appId)
         }
+        // Sinon : équipe déjà complète, le toucher est ignoré.
+        _uiState.value = state.copy(selectedAppIds = newSelection)
     }
 }

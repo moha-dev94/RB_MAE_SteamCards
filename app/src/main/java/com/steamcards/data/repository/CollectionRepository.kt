@@ -20,4 +20,13 @@ interface CollectionRepository {
      * Échecs possibles : IOException / HttpException (réseau), PaymentRefusedException (paiement refusé).
      */
     suspend fun openPack(payment: PackPayment): Result<List<GameCard>>
+
+    /** Nombre d'exemplaires possédés d'un jeu (0 si le joueur ne l'a pas). Fonctionne hors ligne. */
+    fun observeQuantity(appId: Int): Flow<Int>
+
+    /**
+     * Vend un exemplaire en double : retire 1 exemplaire et crédite CardRules.sellPrice(rareté) pièces, ensemble.
+     * Renvoie false (et ne fait rien) si le joueur n'a pas au moins 2 exemplaires.
+     */
+    suspend fun sellDuplicate(card: GameCard): Boolean
 }

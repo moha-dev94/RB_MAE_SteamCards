@@ -3,10 +3,14 @@ package com.steamcards.data.repository
 import com.steamcards.data.local.dao.GameDao
 import com.steamcards.data.local.dao.PlayerDao
 import com.steamcards.data.local.entity.GameEntity
-import com.steamcards.data.mapper.toDomain
-import com.steamcards.data.mapper.toEntity
+import com.steamcards.data.mapper.gameCardFrom
+import com.steamcards.data.mapper.gameCardsFrom
+import com.steamcards.data.mapper.gameEntityFrom
 import com.steamcards.data.remote.SteamSpyApi
 import com.steamcards.domain.model.GameCard
+import com.steamcards.domain.model.Rarity
+import com.steamcards.domain.rules.CardRules
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
@@ -32,40 +36,103 @@ class CatalogRepositoryImpl @Inject constructor(
             return Result.success(Unit) // catalogue récent : on n'appelle pas SteamSpy (limite d'appels)
         }
 
-        return try {
-            downloadAndSaveCatalog()
-            Result.success(Unit)
+        try {
+            downloadPage(0) // la première page (jeux 1 à 1 000) suffit pour commencer à jouer
+            playerDao.setLastCatalogSync(clock.millis())
         } catch (e: IOException) {
-            failureOnlyIfNoCatalog(catalogIsEmpty, e) // pas de réseau, délai dépassé…
+            return failureOnlyIfNoCatalog(catalogIsEmpty, e) // pas de réseau, délai dépassé…
         } catch (e: HttpException) {
-            failureOnlyIfNoCatalog(catalogIsEmpty, e) // le serveur a répondu une erreur (500, 429…)
+            return failureOnlyIfNoCatalog(catalogIsEmpty, e) // le serveur a répondu une erreur (500, 429…)
         } catch (e: SerializationException) {
-            failureOnlyIfNoCatalog(catalogIsEmpty, e) // le format du JSON a changé
+            return failureOnlyIfNoCatalog(catalogIsEmpty, e) // le format du JSON a changé
+        }
+        return Result.success(Unit)
+    }
+
+    override suspend fun downloadMissingPages() {
+        for (page in 1 until CardRules.CATALOG_PAGES) {
+            if (isPageDownloaded(page)) {
+                continue // déjà en base : rien à faire pour cette page
+            }
+
+            // SteamSpy n'accepte qu'un appel « all » par minute : on attend avant chaque page.
+            delay(STEAMSPY_DELAY_MS)
+            try {
+                downloadPage(page)
+            } catch (e: IOException) {
+                return // pas de réseau : on s'arrête, les pages manquantes seront demandées au prochain lancement
+            } catch (e: HttpException) {
+                return // erreur du serveur (ex. 429 si on a appelé trop vite)
+            } catch (e: SerializationException) {
+                return
+            }
         }
     }
 
-    override fun observeGame(appId: Int): Flow<GameCard?> =
-        gameDao.observeGame(appId).map { gameEntity -> gameEntity?.toDomain() }
+    override fun observeNbGames(): Flow<Int> {
+        return gameDao.observeNbGames()
+    }
 
-    override suspend fun getCatalog(): List<GameCard> = gameDao.getAllGames().map { it.toDomain() }
+    override fun observeNbGamesByRarity(): Flow<Map<Rarity, Int>> {
+        // map : à chaque changement du catalogue, on range les lignes dans une Map rareté → nombre.
+        return gameDao.observeNbGamesByRarity().map { rows ->
+            val nbGamesByRarity = HashMap<Rarity, Int>()
+            for (row in rows) {
+                nbGamesByRarity[Rarity.valueOf(row.rarity)] = row.nbGames
+            }
+            nbGamesByRarity
+        }
+    }
+
+    override fun observeGame(appId: Int): Flow<GameCard?> {
+        // map : à chaque changement de la ligne en base, on la convertit en GameCard (ou null si absente).
+        return gameDao.observeGame(appId).map { gameEntity ->
+            if (gameEntity == null) {
+                null
+            } else {
+                gameCardFrom(gameEntity)
+            }
+        }
+    }
+
+    override suspend fun getCatalog(): List<GameCard> {
+        return gameCardsFrom(gameDao.getAllGames())
+    }
 
     private suspend fun isCatalogOutdated(): Boolean {
-        val lastSync = playerDao.getPlayer()?.lastCatalogSync ?: 0L
+        val player = playerDao.getPlayer()
+        var lastSync = 0L
+        if (player != null) {
+            lastSync = player.lastCatalogSync
+        }
         return clock.millis() - lastSync > CATALOG_MAX_AGE_MS
     }
 
+    /** true si au moins un jeu de cette page est déjà en base (page 1 = rangs 1 001 à 2 000). */
+    private suspend fun isPageDownloaded(page: Int): Boolean {
+        val firstRankOfPage = page * CardRules.GAMES_PER_PAGE
+        val nbGames = gameDao.countGamesBetweenRanks(firstRankOfPage, firstRankOfPage + CardRules.GAMES_PER_PAGE)
+        return nbGames > 0
+    }
+
     /**
-     * Télécharge les 1 000 jeux et les enregistre.
-     * shortcut: un jeu sorti du top 1 000 reste dans la table (et tirable) avec son ancien rang ;
-     * le nettoyer si le catalogue dérive beaucoup d'un jour à l'autre.
+     * Télécharge une page de 1 000 jeux et l'enregistre.
+     * Limites :
+     * - seule la page 0 est retéléchargée chaque jour ; les autres gardent le classement du jour où elles ont été téléchargées ;
+     * - un jeu sorti du classement reste dans la table (et tirable) avec son ancien rang.
      */
-    private suspend fun downloadAndSaveCatalog() {
-        // L'ordre du JSON est le classement : le 1er jeu a le rang 1.
-        val freshGames = steamSpyApi.getTopGames().values.mapIndexed { index, gameDto ->
-            gameDto.toEntity(popularityRank = index + 1)
+    private suspend fun downloadPage(page: Int) {
+        val topGames = steamSpyApi.getTopGames(page)
+
+        // L'ordre du JSON est le classement : le 1er jeu de la page 0 a le rang 1, celui de la page 1 le rang 1 001.
+        val freshGames = ArrayList<GameEntity>()
+        var rank = page * CardRules.GAMES_PER_PAGE + 1
+        for (gameDto in topGames.values) {
+            freshGames.add(gameEntityFrom(gameDto, rank))
+            rank = rank + 1
         }
+
         gameDao.upsertGames(keepKnownStoreDetails(freshGames))
-        playerDao.setLastCatalogSync(clock.millis())
     }
 
     /**
@@ -73,21 +140,41 @@ class CatalogRepositoryImpl @Inject constructor(
      * celles déjà récupérées sur le Store pour les cartes que le joueur possède.
      */
     private suspend fun keepKnownStoreDetails(freshGames: List<GameEntity>): List<GameEntity> {
-        val knownGamesById = gameDao.getAllGames().associateBy { it.appId }
-        return freshGames.map { freshGame ->
-            val knownGame = knownGamesById[freshGame.appId]
-            freshGame.copy(
-                shortDescription = knownGame?.shortDescription,
-                headerImageUrl = knownGame?.headerImageUrl,
-            )
+        // Les jeux déjà en base, rangés par appId pour les retrouver vite.
+        val knownGamesById = HashMap<Int, GameEntity>()
+        for (knownGame in gameDao.getAllGames()) {
+            knownGamesById[knownGame.appId] = knownGame
         }
+
+        val result = ArrayList<GameEntity>()
+        for (freshGame in freshGames) {
+            val knownGame = knownGamesById[freshGame.appId]
+            if (knownGame == null) {
+                result.add(freshGame)
+            } else {
+                result.add(
+                    freshGame.copy(
+                        shortDescription = knownGame.shortDescription,
+                        headerImageUrl = knownGame.headerImageUrl,
+                    ),
+                )
+            }
+        }
+        return result
     }
 
-    private fun failureOnlyIfNoCatalog(catalogIsEmpty: Boolean, e: Exception): Result<Unit> =
-        if (catalogIsEmpty) Result.failure(e) else Result.success(Unit)
+    private fun failureOnlyIfNoCatalog(catalogIsEmpty: Boolean, e: Exception): Result<Unit> {
+        if (catalogIsEmpty) {
+            return Result.failure(e)
+        }
+        return Result.success(Unit)
+    }
 
     companion object {
         /** Les données SteamSpy ne changent qu'une fois par jour : inutile de les redemander avant. */
         const val CATALOG_MAX_AGE_MS = 24 * 60 * 60 * 1000L // 24 heures
+
+        /** SteamSpy limite `request=all` à 1 appel par minute : 61 s pour garder une petite marge. */
+        const val STEAMSPY_DELAY_MS = 61 * 1000L
     }
 }

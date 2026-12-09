@@ -25,7 +25,9 @@ import java.io.IOException
  */
 
 class FakePlayerRepository : PlayerRepository {
-    val player = MutableStateFlow(Player(coins = CardRules.STARTING_COINS, isFreePackAvailable = true))
+    val player = MutableStateFlow(
+        Player(coins = CardRules.STARTING_COINS, nbFreePacksLeft = CardRules.FREE_PACKS_PER_PERIOD, nextFreePacksAt = 0),
+    )
     val duelRecord = MutableStateFlow(DuelRecord(wins = 0, losses = 0))
 
     /** Les résultats enregistrés, pour que le test vérifie ce que le ViewModel a sauvegardé. */
@@ -53,6 +55,22 @@ class FakeCatalogRepository : CatalogRepository {
         return nextResult
     }
 
+    var downloadMissingPagesCallCount = 0
+
+    override suspend fun downloadMissingPages() {
+        downloadMissingPagesCallCount++
+    }
+
+    /** Nombre de jeux du faux catalogue ; le test le change pour simuler l'arrivée de nouvelles pages. */
+    val nbGames = MutableStateFlow(0)
+
+    override fun observeNbGames(): Flow<Int> = nbGames
+
+    /** Nombre de jeux par rareté du faux catalogue. */
+    val nbGamesByRarity = MutableStateFlow<Map<Rarity, Int>>(emptyMap())
+
+    override fun observeNbGamesByRarity(): Flow<Map<Rarity, Int>> = nbGamesByRarity
+
     override fun observeGame(appId: Int): Flow<GameCard?> = games.map { it[appId] }
 
     override suspend fun getCatalog(): List<GameCard> = games.value.values.toList()
@@ -70,6 +88,20 @@ class FakeCollectionRepository(
     override fun observeAlbum(): Flow<List<OwnedCard>> = album
     override fun observeNbCards(): Flow<Int> = nbCards
 
+    override fun observeQuantity(appId: Int): Flow<Int> =
+        album.map { cards -> cards.firstOrNull { it.card.appId == appId }?.quantity ?: 0 }
+
+    /** Mêmes règles que la vraie base : il faut au moins 2 exemplaires, et les pièces sont créditées. */
+    override suspend fun sellDuplicate(card: GameCard): Boolean {
+        val ownedCard = album.value.firstOrNull { it.card.appId == card.appId }
+        if (ownedCard == null || ownedCard.quantity < 2) return false
+
+        album.value = album.value.map { if (it.card.appId == card.appId) it.copy(quantity = it.quantity - 1) else it }
+        val player = playerRepository.player.value
+        playerRepository.player.value = player.copy(coins = player.coins + CardRules.sellPrice(card.rarity))
+        return true
+    }
+
     override suspend fun openPack(payment: PackPayment): Result<List<GameCard>> {
         payments += payment
         if (!isNetworkAvailable) return Result.failure(IOException("Pas de réseau"))
@@ -77,7 +109,7 @@ class FakeCollectionRepository(
         val player = playerRepository.player.value
         val newPlayer = when (payment) {
             PackPayment.FREE ->
-                if (player.isFreePackAvailable) player.copy(isFreePackAvailable = false) else null
+                if (player.isFreePackAvailable) player.copy(nbFreePacksLeft = player.nbFreePacksLeft - 1) else null
             PackPayment.COINS ->
                 if (player.coins >= CardRules.PACK_PRICE) player.copy(coins = player.coins - CardRules.PACK_PRICE) else null
         } ?: return Result.failure(PaymentRefusedException())

@@ -9,9 +9,6 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collect
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -23,7 +20,13 @@ data class HomeUiState(
     val catalogStatus: CatalogStatus = CatalogStatus.LOADING,
     val coins: Int = 0,
     val isFreePackAvailable: Boolean = false,
+    /** Paquets gratuits encore disponibles (0 à 5). */
+    val nbFreePacksLeft: Int = 0,
+    /** Heure à laquelle les paquets gratuits reviennent (millisecondes depuis 1970). */
+    val nextFreePacksAt: Long = 0,
     val nbCards: Int = 0,
+    /** Nombre de jeux dans le catalogue : augmente pendant le téléchargement des pages suivantes. */
+    val nbGames: Int = 0,
     val wins: Int = 0,
     val losses: Int = 0,
 )
@@ -43,6 +46,9 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
+    /** Pour ne lancer qu'une seule fois le téléchargement des pages suivantes (même après « Réessayer »). */
+    private var isDownloadingMorePages = false
+
     init {
         observePlayerStats()
         syncCatalog()
@@ -54,32 +60,61 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun syncCatalog() {
-        _uiState.update { it.copy(catalogStatus = CatalogStatus.LOADING) }
+        _uiState.value = _uiState.value.copy(catalogStatus = CatalogStatus.LOADING)
         viewModelScope.launch {
             val result = catalogRepository.syncCatalogIfNeeded()
-            val status = if (result.isSuccess) CatalogStatus.READY else CatalogStatus.ERROR
-            _uiState.update { it.copy(catalogStatus = status) }
+            if (result.isSuccess) {
+                _uiState.value = _uiState.value.copy(catalogStatus = CatalogStatus.READY)
+                downloadMorePages()
+            } else {
+                _uiState.value = _uiState.value.copy(catalogStatus = CatalogStatus.ERROR)
+            }
         }
     }
 
+    /**
+     * La première page suffit pour jouer : les suivantes arrivent en arrière-plan, une par minute.
+     * viewModelScope : le téléchargement continue tant que l'accueil existe (il reste en mémoire sous les autres onglets).
+     */
+    private fun downloadMorePages() {
+        if (isDownloadingMorePages) {
+            return
+        }
+        isDownloadingMorePages = true
+        viewModelScope.launch {
+            catalogRepository.downloadMissingPages()
+        }
+    }
+
+    /**
+     * Quatre écoutes séparées : chacune met à jour sa partie de l'écran dès que sa donnée change.
+     * collect() écoute en continu, tant que le ViewModel existe.
+     */
     private fun observePlayerStats() {
         viewModelScope.launch {
-            // combine : à chaque changement d'un des trois flux, ce bloc reçoit la dernière valeur des trois.
-            combine(
-                playerRepository.observePlayer(),
-                collectionRepository.observeNbCards(),
-                playerRepository.observeDuelRecord(),
-            ) { player, nbCards, duelRecord ->
-                _uiState.update {
-                    it.copy(
-                        coins = player.coins,
-                        isFreePackAvailable = player.isFreePackAvailable,
-                        nbCards = nbCards,
-                        wins = duelRecord.wins,
-                        losses = duelRecord.losses,
-                    )
-                }
-            }.collect() // collect() démarre l'écoute ; elle dure tant que le ViewModel existe
+            playerRepository.observePlayer().collect { player ->
+                _uiState.value = _uiState.value.copy(
+                    coins = player.coins,
+                    isFreePackAvailable = player.isFreePackAvailable,
+                    nbFreePacksLeft = player.nbFreePacksLeft,
+                    nextFreePacksAt = player.nextFreePacksAt,
+                )
+            }
+        }
+        viewModelScope.launch {
+            collectionRepository.observeNbCards().collect { nbCards ->
+                _uiState.value = _uiState.value.copy(nbCards = nbCards)
+            }
+        }
+        viewModelScope.launch {
+            catalogRepository.observeNbGames().collect { nbGames ->
+                _uiState.value = _uiState.value.copy(nbGames = nbGames)
+            }
+        }
+        viewModelScope.launch {
+            playerRepository.observeDuelRecord().collect { duelRecord ->
+                _uiState.value = _uiState.value.copy(wins = duelRecord.wins, losses = duelRecord.losses)
+            }
         }
     }
 }
