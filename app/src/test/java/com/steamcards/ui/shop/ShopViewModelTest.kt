@@ -34,19 +34,22 @@ class ShopViewModelTest {
     }
 
     @Test
-    fun freePack_canBeOpenedOnlyOncePerDay() = runTest {
+    fun freePacks_fiveCanBeOpenedThenNoMore() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
 
-        viewModel.onOpenFreePack()
-        advanceUntilIdle()
-        assertEquals(PackStatus.OPENED, viewModel.uiState.value.packStatus)
+        for (i in 1..5) {
+            viewModel.onOpenFreePack()
+            advanceUntilIdle()
+            assertEquals(PackStatus.OPENED, viewModel.uiState.value.packStatus)
+        }
+        assertEquals(0, viewModel.uiState.value.nbFreePacksLeft)
         assertFalse(viewModel.uiState.value.isFreePackAvailable)
 
         viewModel.onOpenFreePack()
         advanceUntilIdle()
         assertError(viewModel, R.string.shop_free_pack_taken, canRetry = false)
-        assertEquals(listOf(PackPayment.FREE), collectionRepository.payments) // le 2e clic n'a rien demandé
+        assertEquals(5, collectionRepository.payments.size) // le 6e clic n'a rien demandé
     }
 
     @Test

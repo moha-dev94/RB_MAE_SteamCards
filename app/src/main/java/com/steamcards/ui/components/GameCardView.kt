@@ -1,6 +1,13 @@
 package com.steamcards.ui.components
 
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,8 +24,16 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -31,9 +46,19 @@ import com.steamcards.R
 import com.steamcards.domain.model.GameCard
 import com.steamcards.domain.model.Rarity
 import com.steamcards.ui.theme.SteamCardsTheme
+import com.steamcards.ui.theme.rarityColor
 
 /** Les images d'en-tête Steam font 460 × 215 pixels. */
 private const val HEADER_IMAGE_RATIO = 460f / 215f
+
+/** Durée d'un passage du reflet holographique (il est hors de la carte une partie du temps : ça fait une pause). */
+private const val SHINE_DURATION_MILLIS = 3000
+
+/** Durée d'un tour de la bordure dorée des Légendaires. */
+private const val GOLD_BORDER_DURATION_MILLIS = 2000
+
+/** Couleur claire de la bordure dorée, pour le reflet qui la parcourt. */
+private val LightGold = Color(0xFFFFF1B5)
 
 /**
  * Une carte affichée comme une fiche cartonnée : image du jeu, nom en serif, développeur,
@@ -50,15 +75,26 @@ fun GameCardView(card: GameCard, modifier: Modifier = Modifier) {
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
-        // Box : superpose le tampon de rareté au coin supérieur droit de la fiche.
+        // Box : superpose les effets et le tampon de rareté par-dessus le contenu de la fiche.
         Box {
             CardContent(card)
+
+            // Reflet holographique sur les Épiques et les Légendaires.
+            if (card.rarity == Rarity.EPIC || card.rarity == Rarity.LEGENDARY) {
+                HoloShine(Modifier.matchParentSize())
+            }
+
             RarityStamp(
                 rarity = card.rarity,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .padding(8.dp),
             )
+
+            // Bordure dorée animée, seulement pour les Légendaires.
+            if (card.rarity == Rarity.LEGENDARY) {
+                GoldBorder(color = rarityColor(Rarity.LEGENDARY), modifier = Modifier.matchParentSize())
+            }
         }
     }
 }
@@ -98,6 +134,68 @@ private fun CardContent(card: GameCard) {
             }
             PowerLine(power = card.power)
         }
+    }
+}
+
+/**
+ * Une bande de lumière blanche, en diagonale, qui traverse la carte de gauche à droite en boucle.
+ * La valeur animée n'est lue que dans le Canvas : seul le dessin est refait à chaque image,
+ * pas toute la carte.
+ */
+@Composable
+private fun HoloShine(modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "reflet holographique")
+    // 0 = bande loin à gauche de la carte ; 1 = bande loin à droite.
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(SHINE_DURATION_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+        label = "position du reflet",
+    )
+
+    Canvas(modifier = modifier) {
+        val bandWidth = size.width * 0.4f
+        // La bande part de 2 largeurs à gauche et finit 2 largeurs à droite :
+        // elle n'est visible qu'au milieu du trajet, le reste du temps sert de pause.
+        val bandStart = -2f * size.width + progress * 4f * size.width
+        val shine = Brush.linearGradient(
+            colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.35f), Color.Transparent),
+            start = Offset(bandStart, 0f),
+            end = Offset(bandStart + bandWidth, size.height),
+        )
+        drawRect(brush = shine)
+    }
+}
+
+/** Un contour doré parcouru par un reflet plus clair, qui tourne en boucle. */
+@Composable
+private fun GoldBorder(color: Color, modifier: Modifier = Modifier) {
+    val transition = rememberInfiniteTransition(label = "bordure dorée")
+    val progress by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(GOLD_BORDER_DURATION_MILLIS, easing = LinearEasing), RepeatMode.Restart),
+        label = "position du reflet doré",
+    )
+
+    Canvas(modifier = modifier) {
+        val strokeWidth = 3.dp.toPx()
+        // Le dégradé glisse de toute la largeur de la carte ; TileMode.Mirror le répète sans coupure.
+        val shift = progress * size.width * 2f
+        val gold = Brush.linearGradient(
+            colors = listOf(color, LightGold, color),
+            start = Offset(shift - size.width, 0f),
+            end = Offset(shift, size.height),
+            tileMode = TileMode.Mirror,
+        )
+        // Le trait est centré sur le bord : on le décale d'une demi-épaisseur pour qu'il reste dans la carte.
+        drawRoundRect(
+            brush = gold,
+            topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f),
+            size = Size(size.width - strokeWidth, size.height - strokeWidth),
+            cornerRadius = CornerRadius(8.dp.toPx()),
+            style = Stroke(width = strokeWidth),
+        )
     }
 }
 

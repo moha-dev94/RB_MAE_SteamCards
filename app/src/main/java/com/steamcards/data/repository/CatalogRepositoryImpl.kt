@@ -8,6 +8,9 @@ import com.steamcards.data.mapper.gameCardsFrom
 import com.steamcards.data.mapper.gameEntityFrom
 import com.steamcards.data.remote.SteamSpyApi
 import com.steamcards.domain.model.GameCard
+import com.steamcards.domain.model.Rarity
+import com.steamcards.domain.rules.CardRules
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.SerializationException
@@ -34,7 +37,8 @@ class CatalogRepositoryImpl @Inject constructor(
         }
 
         try {
-            downloadAndSaveCatalog()
+            downloadPage(0) // la première page (jeux 1 à 1 000) suffit pour commencer à jouer
+            playerDao.setLastCatalogSync(clock.millis())
         } catch (e: IOException) {
             return failureOnlyIfNoCatalog(catalogIsEmpty, e) // pas de réseau, délai dépassé…
         } catch (e: HttpException) {
@@ -43,6 +47,41 @@ class CatalogRepositoryImpl @Inject constructor(
             return failureOnlyIfNoCatalog(catalogIsEmpty, e) // le format du JSON a changé
         }
         return Result.success(Unit)
+    }
+
+    override suspend fun downloadMissingPages() {
+        for (page in 1 until CardRules.CATALOG_PAGES) {
+            if (isPageDownloaded(page)) {
+                continue // déjà en base : rien à faire pour cette page
+            }
+
+            // SteamSpy n'accepte qu'un appel « all » par minute : on attend avant chaque page.
+            delay(STEAMSPY_DELAY_MS)
+            try {
+                downloadPage(page)
+            } catch (e: IOException) {
+                return // pas de réseau : on s'arrête, les pages manquantes seront demandées au prochain lancement
+            } catch (e: HttpException) {
+                return // erreur du serveur (ex. 429 si on a appelé trop vite)
+            } catch (e: SerializationException) {
+                return
+            }
+        }
+    }
+
+    override fun observeNbGames(): Flow<Int> {
+        return gameDao.observeNbGames()
+    }
+
+    override fun observeNbGamesByRarity(): Flow<Map<Rarity, Int>> {
+        // map : à chaque changement du catalogue, on range les lignes dans une Map rareté → nombre.
+        return gameDao.observeNbGamesByRarity().map { rows ->
+            val nbGamesByRarity = HashMap<Rarity, Int>()
+            for (row in rows) {
+                nbGamesByRarity[Rarity.valueOf(row.rarity)] = row.nbGames
+            }
+            nbGamesByRarity
+        }
     }
 
     override fun observeGame(appId: Int): Flow<GameCard?> {
@@ -69,24 +108,31 @@ class CatalogRepositoryImpl @Inject constructor(
         return clock.millis() - lastSync > CATALOG_MAX_AGE_MS
     }
 
-    /**
-     * Télécharge les 1 000 jeux et les enregistre.
-     * Limite : un jeu sorti du top 1 000 reste dans la table (et tirable) avec son ancien rang ;
-     * le nettoyer si le catalogue dérive beaucoup d'un jour à l'autre.
-     */
-    private suspend fun downloadAndSaveCatalog() {
-        val topGames = steamSpyApi.getTopGames()
+    /** true si au moins un jeu de cette page est déjà en base (page 1 = rangs 1 001 à 2 000). */
+    private suspend fun isPageDownloaded(page: Int): Boolean {
+        val firstRankOfPage = page * CardRules.GAMES_PER_PAGE
+        val nbGames = gameDao.countGamesBetweenRanks(firstRankOfPage, firstRankOfPage + CardRules.GAMES_PER_PAGE)
+        return nbGames > 0
+    }
 
-        // L'ordre du JSON est le classement : le 1er jeu a le rang 1.
+    /**
+     * Télécharge une page de 1 000 jeux et l'enregistre.
+     * Limites :
+     * - seule la page 0 est retéléchargée chaque jour ; les autres gardent le classement du jour où elles ont été téléchargées ;
+     * - un jeu sorti du classement reste dans la table (et tirable) avec son ancien rang.
+     */
+    private suspend fun downloadPage(page: Int) {
+        val topGames = steamSpyApi.getTopGames(page)
+
+        // L'ordre du JSON est le classement : le 1er jeu de la page 0 a le rang 1, celui de la page 1 le rang 1 001.
         val freshGames = ArrayList<GameEntity>()
-        var rank = 1
+        var rank = page * CardRules.GAMES_PER_PAGE + 1
         for (gameDto in topGames.values) {
             freshGames.add(gameEntityFrom(gameDto, rank))
             rank = rank + 1
         }
 
         gameDao.upsertGames(keepKnownStoreDetails(freshGames))
-        playerDao.setLastCatalogSync(clock.millis())
     }
 
     /**
@@ -127,5 +173,8 @@ class CatalogRepositoryImpl @Inject constructor(
     companion object {
         /** Les données SteamSpy ne changent qu'une fois par jour : inutile de les redemander avant. */
         const val CATALOG_MAX_AGE_MS = 24 * 60 * 60 * 1000L // 24 heures
+
+        /** SteamSpy limite `request=all` à 1 appel par minute : 61 s pour garder une petite marge. */
+        const val STEAMSPY_DELAY_MS = 61 * 1000L
     }
 }

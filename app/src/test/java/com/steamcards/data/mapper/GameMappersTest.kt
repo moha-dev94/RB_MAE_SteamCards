@@ -53,7 +53,7 @@ class GameMappersTest {
 
     @Test
     fun entity_toDomain_keepsAllFieldsAndReadsRarity() {
-        val entity = gameEntityFrom(SteamSpyGameDto(appid = 10, name = "Petit jeu", positive = 0, negative = 0), popularityRank = 500)
+        val entity = gameEntityFrom(SteamSpyGameDto(appid = 10, name = "Petit jeu", positive = 0, negative = 0), popularityRank = 2000) // rang 2 000 : Commune
             .copy(shortDescription = "Une description", headerImageUrl = "https://exemple/header.jpg")
 
         val card = gameCardFrom(entity)

@@ -45,10 +45,15 @@ object QuestionGenerator {
         catalog: List<GameCard>,
         random: Random,
     ): ArrayList<String> {
+        // Les noms déjà pris : un HashSet trouve un nom tout de suite, même parmi les 5 000 jeux du catalogue.
+        val usedNames = HashSet<String>()
+        usedNames.add(answer.name)
+
         // Les noms de l'album, sans la bonne réponse et sans doublon.
         val albumNames = ArrayList<String>()
         for (game in album) {
-            if (game.name != answer.name && !albumNames.contains(game.name)) {
+            if (!usedNames.contains(game.name)) {
+                usedNames.add(game.name)
                 albumNames.add(game.name)
             }
         }
@@ -57,7 +62,8 @@ object QuestionGenerator {
         // Le catalogue ne sert que de complément si l'album contient moins de 3 autres jeux.
         val catalogNames = ArrayList<String>()
         for (game in catalog) {
-            if (game.name != answer.name && !albumNames.contains(game.name) && !catalogNames.contains(game.name)) {
+            if (!usedNames.contains(game.name)) {
+                usedNames.add(game.name)
                 catalogNames.add(game.name)
             }
         }

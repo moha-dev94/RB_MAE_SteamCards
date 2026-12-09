@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.steamcards.data.repository.CatalogRepository
+import com.steamcards.data.repository.CollectionRepository
 import com.steamcards.domain.model.GameCard
 import com.steamcards.ui.navigation.Routes
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -22,7 +23,13 @@ import javax.inject.Inject
 data class DetailUiState(
     val isLoading: Boolean = true,
     val card: GameCard? = null,
-)
+    /** Nombre d'exemplaires possédés (0 si le joueur n'a pas la carte). */
+    val quantity: Int = 0,
+) {
+    /** On ne peut vendre que des doublons : il faut au moins 2 exemplaires. */
+    val canSellDuplicate: Boolean
+        get() = quantity > 1
+}
 
 /**
  * ViewModel du détail d'une carte.
@@ -33,6 +40,7 @@ data class DetailUiState(
 class DetailViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
     catalogRepository: CatalogRepository,
+    private val collectionRepository: CollectionRepository,
 ) : ViewModel() {
 
     private val appId: Int? = savedStateHandle.get<Int>(Routes.ARG_APP_ID)
@@ -47,9 +55,26 @@ class DetailViewModel @Inject constructor(
             viewModelScope.launch {
                 // card vaut null si le jeu n'existe pas : l'écran affichera alors « introuvable ».
                 catalogRepository.observeGame(appId).collect { card ->
-                    _uiState.value = DetailUiState(isLoading = false, card = card)
+                    _uiState.value = _uiState.value.copy(isLoading = false, card = card)
                 }
             }
+            viewModelScope.launch {
+                // Le nombre d'exemplaires baisse tout seul après une vente (Flow Room).
+                collectionRepository.observeQuantity(appId).collect { quantity ->
+                    _uiState.value = _uiState.value.copy(quantity = quantity)
+                }
+            }
+        }
+    }
+
+    /** Bouton « Vendre un doublon ». Le repository refuse si la carte n'est plus en double. */
+    fun onSellDuplicate() {
+        val card = _uiState.value.card
+        if (card == null || !_uiState.value.canSellDuplicate) {
+            return
+        }
+        viewModelScope.launch {
+            collectionRepository.sellDuplicate(card)
         }
     }
 }

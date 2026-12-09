@@ -19,7 +19,6 @@ import kotlinx.serialization.SerializationException
 import retrofit2.HttpException
 import java.io.IOException
 import java.time.Clock
-import java.time.LocalDate
 import javax.inject.Inject
 import kotlin.random.Random
 
@@ -86,6 +85,31 @@ class CollectionRepositoryImpl @Inject constructor(
         }
     }
 
+    override fun observeQuantity(appId: Int): Flow<Int> {
+        // map : la base renvoie null si le jeu n'est pas dans l'album ; on le traduit par 0 exemplaire.
+        return ownedCardDao.observeQuantity(appId).map { quantity ->
+            if (quantity == null) {
+                0
+            } else {
+                quantity
+            }
+        }
+    }
+
+    override suspend fun sellDuplicate(card: GameCard): Boolean {
+        var isSold = false
+        // Transaction : impossible de retirer l'exemplaire sans créditer les pièces (ou l'inverse).
+        transactionRunner.runInTransaction {
+            // La requête refuse elle-même de vendre le dernier exemplaire.
+            val nbRemoved = ownedCardDao.removeOneDuplicate(card.appId)
+            if (nbRemoved == 1) {
+                playerDao.addCoins(CardRules.sellPrice(card.rarity))
+                isSold = true
+            }
+        }
+        return isSold
+    }
+
     /** Demande au Store la description et l'image du jeu ; exception si la fiche est absente. */
     private suspend fun withStoreDetails(card: GameCard): GameCard {
         val response = steamStoreApi.getAppDetails(card.appId)[card.appId.toString()]
@@ -117,8 +141,8 @@ class CollectionRepositoryImpl @Inject constructor(
             // Les requêtes de paiement vérifient elles-mêmes le solde / la date (voir PlayerDao).
             val isPaid: Boolean
             if (payment == PackPayment.FREE) {
-                val today = LocalDate.now(clock).toString()
-                isPaid = playerDao.takeFreePack(today) == 1
+                val currentPeriod = CardRules.freePackPeriodAt(clock.millis())
+                isPaid = playerDao.takeFreePack(currentPeriod, CardRules.FREE_PACKS_PER_PERIOD) == 1
             } else {
                 isPaid = playerDao.spendCoins(CardRules.PACK_PRICE) == 1
             }

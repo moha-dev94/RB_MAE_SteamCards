@@ -27,8 +27,9 @@ object DatabaseModule {
     fun provideDatabase(@ApplicationContext context: Context): SteamCardsDatabase =
         Room.databaseBuilder(context, SteamCardsDatabase::class.java, SteamCardsDatabase.DATABASE_NAME)
             .addCallback(SteamCardsDatabase.createPlayerOnFirstLaunch)
-            // Développement uniquement : si le schéma change, la base est effacée au lieu de planter.
-            // Avant une vraie mise en production, il faudrait écrire des Migration.
+            // Migration : la mise à jour garde l'album et les pièces du joueur.
+            .addMigrations(SteamCardsDatabase.MIGRATION_1_TO_2)
+            // Filet de sécurité : si une migration manque un jour, la base est effacée au lieu de planter.
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 

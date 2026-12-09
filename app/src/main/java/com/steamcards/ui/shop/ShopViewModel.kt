@@ -35,6 +35,10 @@ enum class PackStatus {
 data class ShopUiState(
     val coins: Int = 0,
     val isFreePackAvailable: Boolean = false,
+    /** Paquets gratuits encore disponibles (0 à 5). */
+    val nbFreePacksLeft: Int = 0,
+    /** Heure à laquelle les paquets gratuits reviennent (millisecondes depuis 1970). */
+    val nextFreePacksAt: Long = 0,
     val packStatus: PackStatus = PackStatus.IDLE,
     /** Les 5 cartes du dernier paquet ouvert (utilisé quand packStatus = OPENED). */
     val packCards: List<GameCard> = emptyList(),
@@ -67,7 +71,12 @@ class ShopViewModel @Inject constructor(
         viewModelScope.launch {
             // Le solde et le paquet gratuit se mettent à jour tout seuls après chaque ouverture.
             playerRepository.observePlayer().collect { player ->
-                _uiState.value = _uiState.value.copy(coins = player.coins, isFreePackAvailable = player.isFreePackAvailable)
+                _uiState.value = _uiState.value.copy(
+                    coins = player.coins,
+                    isFreePackAvailable = player.isFreePackAvailable,
+                    nbFreePacksLeft = player.nbFreePacksLeft,
+                    nextFreePacksAt = player.nextFreePacksAt,
+                )
             }
         }
     }

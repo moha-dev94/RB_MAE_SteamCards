@@ -4,6 +4,7 @@ import androidx.lifecycle.SavedStateHandle
 import com.steamcards.MainDispatcherRule
 import com.steamcards.domain.model.DuelOutcome
 import com.steamcards.domain.model.OwnedCard
+import com.steamcards.domain.rules.CardRules
 import com.steamcards.domain.rules.DuelEngine
 import com.steamcards.fake.FakeCatalogRepository
 import com.steamcards.fake.FakeCollectionRepository
@@ -75,7 +76,7 @@ class DuelViewModelTest {
         val result = checkNotNull(state.finalResult) // le duel doit être terminé
         assertEquals(DuelEngine.coinsFor(result.outcome), result.coinsEarned)
         assertEquals(1, playerRepository.savedDuels.size)
-        assertEquals(100 + result.coinsEarned, playerRepository.player.value.coins) // pièces créditées
+        assertEquals(CardRules.STARTING_COINS + result.coinsEarned, playerRepository.player.value.coins) // pièces créditées
     }
 
     @Test
@@ -89,7 +90,7 @@ class DuelViewModelTest {
         assertEquals(0, state.playerScore)
         // 0 point pour le joueur : défaite si l'ordinateur a marqué, égalité sinon. Dans les deux cas : 30 pièces.
         val expectedOutcome = if (state.computerScore > 0) DuelOutcome.LOSS else DuelOutcome.DRAW
-        assertEquals(DuelFinalResult(expectedOutcome, coinsEarned = 30), state.finalResult)
+        assertEquals(DuelFinalResult(expectedOutcome, coinsEarned = DuelEngine.DRAW_OR_LOSS_REWARD), state.finalResult)
     }
 
     @Test

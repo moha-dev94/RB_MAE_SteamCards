@@ -9,11 +9,13 @@ import com.steamcards.domain.model.DuelOutcome
 import com.steamcards.domain.model.DuelRecord
 import com.steamcards.domain.model.DuelState
 import com.steamcards.domain.model.Player
+import com.steamcards.domain.rules.CardRules
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
 import java.time.Clock
-import java.time.LocalDate
 import javax.inject.Inject
 
 class PlayerRepositoryImpl @Inject constructor(
@@ -25,15 +27,35 @@ class PlayerRepositoryImpl @Inject constructor(
 
     override fun observePlayer(): Flow<Player> {
         // filterNotNull : la ligne existe toujours (créée avec la base), on écarte juste le type nullable.
-        // map : à chaque changement de la table `player`, on convertit la ligne en Player.
-        return playerDao.observePlayer().filterNotNull().map { playerEntity -> playerFrom(playerEntity) }
+        // combine : le Player est recalculé quand la ligne change, mais aussi quand une nouvelle période
+        // de 10 minutes commence (les paquets gratuits reviennent sans que la base ne change).
+        return combine(playerDao.observePlayer().filterNotNull(), newPeriodTicks()) { playerEntity, _ ->
+            playerFrom(playerEntity)
+        }
+    }
+
+    /** Émet une première fois tout de suite, puis au début de chaque nouvelle période de 10 minutes. */
+    private fun newPeriodTicks(): Flow<Long> {
+        return flow {
+            while (true) {
+                val now = clock.millis()
+                emit(CardRules.freePackPeriodAt(now))
+                delay(CardRules.nextFreePacksAt(now) - now) // attend la prochaine période
+            }
+        }
     }
 
     private fun playerFrom(playerEntity: PlayerEntity): Player {
-        val today = LocalDate.now(clock).toString() // format "yyyy-MM-dd", comme en base
+        val now = clock.millis()
+        val nbFreePacksLeft = CardRules.nbFreePacksLeft(
+            periodOfLastFreePack = playerEntity.freePackPeriod,
+            nbFreePacksTaken = playerEntity.nbFreePacksTaken,
+            currentPeriod = CardRules.freePackPeriodAt(now),
+        )
         return Player(
             coins = playerEntity.coins,
-            isFreePackAvailable = playerEntity.lastFreePackDay != today,
+            nbFreePacksLeft = nbFreePacksLeft,
+            nextFreePacksAt = CardRules.nextFreePacksAt(now),
         )
     }
 

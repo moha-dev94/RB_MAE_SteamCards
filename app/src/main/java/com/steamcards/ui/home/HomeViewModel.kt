@@ -20,7 +20,13 @@ data class HomeUiState(
     val catalogStatus: CatalogStatus = CatalogStatus.LOADING,
     val coins: Int = 0,
     val isFreePackAvailable: Boolean = false,
+    /** Paquets gratuits encore disponibles (0 à 5). */
+    val nbFreePacksLeft: Int = 0,
+    /** Heure à laquelle les paquets gratuits reviennent (millisecondes depuis 1970). */
+    val nextFreePacksAt: Long = 0,
     val nbCards: Int = 0,
+    /** Nombre de jeux dans le catalogue : augmente pendant le téléchargement des pages suivantes. */
+    val nbGames: Int = 0,
     val wins: Int = 0,
     val losses: Int = 0,
 )
@@ -40,6 +46,9 @@ class HomeViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(HomeUiState())
     val uiState: StateFlow<HomeUiState> = _uiState.asStateFlow()
 
+    /** Pour ne lancer qu'une seule fois le téléchargement des pages suivantes (même après « Réessayer »). */
+    private var isDownloadingMorePages = false
+
     init {
         observePlayerStats()
         syncCatalog()
@@ -56,6 +65,7 @@ class HomeViewModel @Inject constructor(
             val result = catalogRepository.syncCatalogIfNeeded()
             if (result.isSuccess) {
                 _uiState.value = _uiState.value.copy(catalogStatus = CatalogStatus.READY)
+                downloadMorePages()
             } else {
                 _uiState.value = _uiState.value.copy(catalogStatus = CatalogStatus.ERROR)
             }
@@ -63,7 +73,21 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * Trois écoutes séparées : chacune met à jour sa partie de l'écran dès que sa donnée change.
+     * La première page suffit pour jouer : les suivantes arrivent en arrière-plan, une par minute.
+     * viewModelScope : le téléchargement continue tant que l'accueil existe (il reste en mémoire sous les autres onglets).
+     */
+    private fun downloadMorePages() {
+        if (isDownloadingMorePages) {
+            return
+        }
+        isDownloadingMorePages = true
+        viewModelScope.launch {
+            catalogRepository.downloadMissingPages()
+        }
+    }
+
+    /**
+     * Quatre écoutes séparées : chacune met à jour sa partie de l'écran dès que sa donnée change.
      * collect() écoute en continu, tant que le ViewModel existe.
      */
     private fun observePlayerStats() {
@@ -72,12 +96,19 @@ class HomeViewModel @Inject constructor(
                 _uiState.value = _uiState.value.copy(
                     coins = player.coins,
                     isFreePackAvailable = player.isFreePackAvailable,
+                    nbFreePacksLeft = player.nbFreePacksLeft,
+                    nextFreePacksAt = player.nextFreePacksAt,
                 )
             }
         }
         viewModelScope.launch {
             collectionRepository.observeNbCards().collect { nbCards ->
                 _uiState.value = _uiState.value.copy(nbCards = nbCards)
+            }
+        }
+        viewModelScope.launch {
+            catalogRepository.observeNbGames().collect { nbGames ->
+                _uiState.value = _uiState.value.copy(nbGames = nbGames)
             }
         }
         viewModelScope.launch {

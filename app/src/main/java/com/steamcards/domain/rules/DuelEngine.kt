@@ -14,8 +14,8 @@ object DuelEngine {
 
     const val TEAM_SIZE = 3
     const val NB_QUESTIONS = 5
-    const val WIN_REWARD = 100
-    const val DRAW_OR_LOSS_REWARD = 30
+    const val WIN_REWARD = 150
+    const val DRAW_OR_LOSS_REWARD = 50
 
     /** L'ordinateur reçoit 3 jeux différents, tirés au hasard dans le catalogue. */
     fun drawComputerTeam(catalog: List<GameCard>, random: Random = Random.Default): List<GameCard> {
@@ -73,7 +73,7 @@ object DuelEngine {
         return DuelOutcome.DRAW
     }
 
-    /** Victoire : 100 pièces. Défaite ou égalité : 30 pièces, pour que le joueur puisse toujours progresser. */
+    /** Victoire : 150 pièces. Défaite ou égalité : 50 pièces, pour que le joueur puisse toujours progresser. */
     fun coinsFor(outcome: DuelOutcome): Int {
         if (outcome == DuelOutcome.WIN) {
             return WIN_REWARD

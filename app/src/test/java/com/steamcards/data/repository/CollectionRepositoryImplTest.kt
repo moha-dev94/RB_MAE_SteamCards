@@ -9,8 +9,12 @@ import com.steamcards.data.remote.SteamStoreApi
 import com.steamcards.data.remote.dto.StoreAppDataDto
 import com.steamcards.data.remote.dto.StoreAppDetailsDto
 import com.steamcards.domain.model.PackPayment
+import com.steamcards.domain.model.Rarity
+import com.steamcards.domain.rules.CardRules
+import com.steamcards.fake.sampleCard
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.mockito.kotlin.any
@@ -33,7 +37,7 @@ class CollectionRepositoryImplTest {
     private val ownedCardDao = mock<OwnedCardDao>()
     private val playerDao = mock<PlayerDao> {
         on { spendCoins(any()) } doReturn 1 // par défaut, le paiement est accepté
-        on { takeFreePack(any()) } doReturn 1
+        on { takeFreePack(any(), any()) } doReturn 1
     }
 
     /** Faux runner : exécute le bloc tel quel (pas de vraie base, donc pas de vraie transaction). */
@@ -67,7 +71,7 @@ class CollectionRepositoryImplTest {
         val result = repository().openPack(PackPayment.FREE)
 
         assertTrue(result.exceptionOrNull() is CardsUnavailableException)
-        verify(playerDao, never()).takeFreePack(any())
+        verify(playerDao, never()).takeFreePack(any(), any())
     }
 
     @Test
@@ -95,13 +99,13 @@ class CollectionRepositoryImplTest {
     }
 
     @Test
-    fun freePack_usesTodayDate() = runTest {
+    fun freePack_usesCurrentTenMinutePeriod() = runTest {
         givenCatalog(730)
         givenStoreDetails(730)
 
         repository().openPack(PackPayment.FREE)
 
-        verify(playerDao).takeFreePack("2026-11-30")
+        verify(playerDao).takeFreePack(CardRules.freePackPeriodAt(fixedClock.millis()), CardRules.FREE_PACKS_PER_PERIOD)
         verify(playerDao, never()).spendCoins(any())
     }
 
@@ -129,6 +133,26 @@ class CollectionRepositoryImplTest {
 
         assertEquals("Tom & Jerry", cards?.first()?.shortDescription)
         verify(gameDao).updateStoreDetails(730, "Tom & Jerry", "https://exemple/730.jpg")
+    }
+
+    @Test
+    fun sellDuplicate_removesOneCopyAndCreditsTheRarityPrice() = runTest {
+        whenever(ownedCardDao.removeOneDuplicate(730)).thenReturn(1)
+
+        val isSold = repository().sellDuplicate(sampleCard(appId = 730, rarity = Rarity.EPIC))
+
+        assertTrue(isSold)
+        verify(playerDao).addCoins(CardRules.SELL_PRICE_EPIC)
+    }
+
+    @Test
+    fun lastCopy_isNotSoldAndNoCoinIsCredited() = runTest {
+        whenever(ownedCardDao.removeOneDuplicate(730)).thenReturn(0) // la requête refuse : 1 seul exemplaire
+
+        val isSold = repository().sellDuplicate(sampleCard(appId = 730, rarity = Rarity.EPIC))
+
+        assertFalse(isSold)
+        verify(playerDao, never()).addCoins(any())
     }
 
     // --- Outils ---
