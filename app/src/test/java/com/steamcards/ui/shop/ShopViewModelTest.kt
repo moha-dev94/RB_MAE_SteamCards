@@ -111,4 +111,44 @@ class ShopViewModelTest {
 
         assertEquals(firstPackNumber + 1, secondPackNumber)
     }
+
+    @Test
+    fun bigPack_debits180CoinsAndGivesTenCards() = runTest {
+        playerRepository.player.value = playerRepository.player.value.copy(coins = 200)
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onBuyBigPack()
+        advanceUntilIdle()
+
+        assertEquals(20, viewModel.uiState.value.coins)
+        assertEquals(10, viewModel.uiState.value.packCards.size)
+        assertEquals(listOf(PackPayment.BIG), collectionRepository.payments)
+    }
+
+    @Test
+    fun bigPack_notEnoughCoins_showsMessageWithoutCallingRepository() = runTest {
+        playerRepository.player.value = playerRepository.player.value.copy(coins = 150) // assez pour un Classique, pas pour un Grand
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        viewModel.onBuyBigPack()
+        advanceUntilIdle()
+
+        assertError(viewModel, R.string.shop_not_enough_coins, canRetry = false)
+        assertTrue(collectionRepository.payments.isEmpty())
+    }
+
+    @Test
+    fun backToShop_showsTheOffersAgain() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+        viewModel.onOpenFreePack()
+        advanceUntilIdle()
+        assertEquals(PackStatus.OPENED, viewModel.uiState.value.packStatus)
+
+        viewModel.onBackToShop()
+
+        assertEquals(PackStatus.IDLE, viewModel.uiState.value.packStatus)
+    }
 }

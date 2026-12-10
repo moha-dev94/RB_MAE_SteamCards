@@ -20,6 +20,13 @@ val StampRedSoft = Color(0xFFE06A5C)    // accent adouci, lisible sur fond sombr
 val StampRedDeep = Color(0xFF4A2F2E)    // fond de l'onglet sélectionné
 val SlateBorder = Color(0xFF3A4152)     // bordures fines
 
-// Retour du duel : vert pour la bonne réponse (la mauvaise utilise la couleur d'erreur du thème).
-val CorrectGreen = Color(0xFF2E7D32)
-val CorrectGreenLight = Color(0xFF81C784) // version claire, lisible sur fond sombre
+// Texte secondaire (libellés, sous-titres), plus doux que le texte principal.
+val PencilText = Color(0xFF5E5A52)
+val PencilTextLight = Color(0xFFB9B1A3)
+
+// Tuiles de réponse du duel, une couleur et une forme par réponse (texte blanc lisible en clair comme en sombre).
+val AnswerRed = Color(0xFFB23A2E)
+val AnswerBlue = Color(0xFF2F5D8A)
+val AnswerOchre = Color(0xFF8A5D00)
+val AnswerGreen = Color(0xFF3B6B45)
+

@@ -89,13 +89,31 @@ class ShopViewModel @Inject constructor(
         openPack(PackPayment.FREE)
     }
 
+    /** Paquet Classique : 5 cartes. */
     fun onBuyPack() {
+        buyWithCoins(PackPayment.COINS)
+    }
+
+    /** Grand paquet : 10 cartes. */
+    fun onBuyBigPack() {
+        buyWithCoins(PackPayment.BIG)
+    }
+
+    /** Bouton « Retour à la boutique » sous un paquet ouvert : on revient aux offres. */
+    fun onBackToShop() {
+        if (_uiState.value.packStatus == PackStatus.OPENING) {
+            return // on ne quitte pas pendant l'ouverture
+        }
+        _uiState.value = _uiState.value.copy(packStatus = PackStatus.IDLE)
+    }
+
+    private fun buyWithCoins(payment: PackPayment) {
         // Vérification avant tout appel réseau : inutile d'interroger le Store si le joueur ne peut pas payer.
-        if (_uiState.value.coins < CardRules.PACK_PRICE) {
+        if (_uiState.value.coins < CardRules.priceFor(payment)) {
             showError(R.string.shop_not_enough_coins, canRetry = false)
             return
         }
-        openPack(PackPayment.COINS)
+        openPack(payment)
     }
 
     fun onRetry() {

@@ -24,6 +24,7 @@ private val LightColors = lightColorScheme(
     surfaceContainerHigh = CardOffWhite,
     surfaceContainerHighest = CardOffWhite,
     outline = PencilGrey,
+    onSurfaceVariant = PencilText,
 )
 
 private val DarkColors = darkColorScheme(
@@ -41,6 +42,7 @@ private val DarkColors = darkColorScheme(
     surfaceContainerHigh = CardSlate,
     surfaceContainerHighest = CardSlate,
     outline = SlateBorder,
+    onSurfaceVariant = PencilTextLight,
 )
 
 /**

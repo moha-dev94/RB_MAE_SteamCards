@@ -1,7 +1,9 @@
 package com.steamcards.domain.rules
 
+import com.steamcards.domain.model.PackPayment
 import com.steamcards.domain.model.Rarity
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class CardRulesTest {
@@ -42,6 +44,18 @@ class CardRulesTest {
         assertEquals(5, CardRules.nbFreePacksLeft(periodOfLastFreePack = 41, nbFreePacksTaken = 5, currentPeriod = 42))
         assertEquals(3, CardRules.nbFreePacksLeft(periodOfLastFreePack = 42, nbFreePacksTaken = 2, currentPeriod = 42))
         assertEquals(0, CardRules.nbFreePacksLeft(periodOfLastFreePack = 42, nbFreePacksTaken = 5, currentPeriod = 42))
+    }
+
+    @Test
+    fun bigPack_hasTenCardsAndCostsLessThanTwoClassicPacks() {
+        assertEquals(5, CardRules.nbCardsFor(PackPayment.FREE))
+        assertEquals(5, CardRules.nbCardsFor(PackPayment.COINS))
+        assertEquals(10, CardRules.nbCardsFor(PackPayment.BIG))
+
+        assertEquals(0, CardRules.priceFor(PackPayment.FREE))
+        assertEquals(100, CardRules.priceFor(PackPayment.COINS))
+        assertEquals(180, CardRules.priceFor(PackPayment.BIG))
+        assertTrue(CardRules.priceFor(PackPayment.BIG) < 2 * CardRules.priceFor(PackPayment.COINS))
     }
 
     @Test
