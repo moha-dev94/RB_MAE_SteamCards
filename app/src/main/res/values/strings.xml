@@ -21,6 +21,14 @@
     <string name="retry">Réessayer</string>
 
     <!-- Accueil -->
+    <string name="login_title">Connecte-toi</string>
+    <string name="login_username">Nom d\'utilisateur</string>
+    <string name="login_password">Mot de passe</string>
+    <string name="login_button">Se connecter</string>
+    <string name="login_hint">Un nouveau nom crée un nouveau compte.</string>
+    <string name="login_error_username">Entre un nom d\'utilisateur.</string>
+    <string name="login_error_password">Entre un mot de passe.</string>
+    <string name="login_error_name_taken">Ce nom est déjà pris et le mot de passe ne correspond pas.</string>
     <string name="home_coins">Pièces : %1$d</string>
     <string name="home_card_count">Jeux dans l\'album : %1$d</string>
     <string name="home_catalog_size">Jeux dans le catalogue : %1$d</string>

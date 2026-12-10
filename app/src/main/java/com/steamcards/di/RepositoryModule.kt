@@ -2,6 +2,8 @@ package com.steamcards.di
 
 import com.steamcards.data.local.RoomTransactionRunner
 import com.steamcards.data.local.TransactionRunner
+import com.steamcards.data.repository.AccountRepository
+import com.steamcards.data.repository.AccountRepositoryImpl
 import com.steamcards.data.repository.CatalogRepository
 import com.steamcards.data.repository.CatalogRepositoryImpl
 import com.steamcards.data.repository.CollectionRepository
@@ -36,6 +38,10 @@ abstract class RepositoryModule {
     @Binds
     @Singleton
     abstract fun bindPlayerRepository(impl: PlayerRepositoryImpl): PlayerRepository
+
+    @Binds
+    @Singleton
+    abstract fun bindAccountRepository(impl: AccountRepositoryImpl): AccountRepository
 
     @Binds
     abstract fun bindTransactionRunner(impl: RoomTransactionRunner): TransactionRunner
