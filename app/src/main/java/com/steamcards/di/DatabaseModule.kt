@@ -3,6 +3,7 @@ package com.steamcards.di
 import android.content.Context
 import androidx.room.Room
 import com.steamcards.data.local.SteamCardsDatabase
+import com.steamcards.data.local.dao.AccountDao
 import com.steamcards.data.local.dao.DuelResultDao
 import com.steamcards.data.local.dao.GameDao
 import com.steamcards.data.local.dao.OwnedCardDao
@@ -28,7 +29,7 @@ object DatabaseModule {
         Room.databaseBuilder(context, SteamCardsDatabase::class.java, SteamCardsDatabase.DATABASE_NAME)
             .addCallback(SteamCardsDatabase.createPlayerOnFirstLaunch)
             // Migration : la mise à jour garde l'album et les pièces du joueur.
-            .addMigrations(SteamCardsDatabase.MIGRATION_1_TO_2)
+            .addMigrations(SteamCardsDatabase.MIGRATION_1_TO_2, SteamCardsDatabase.MIGRATION_2_TO_3)
             // Filet de sécurité : si une migration manque un jour, la base est effacée au lieu de planter.
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
@@ -44,4 +45,7 @@ object DatabaseModule {
 
     @Provides
     fun provideDuelResultDao(database: SteamCardsDatabase): DuelResultDao = database.duelResultDao()
+
+    @Provides
+    fun provideAccountDao(database: SteamCardsDatabase): AccountDao = database.accountDao()
 }

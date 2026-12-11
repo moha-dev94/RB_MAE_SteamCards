@@ -1,5 +1,6 @@
 package com.steamcards.fake
 
+import com.steamcards.data.repository.AccountRepository
 import com.steamcards.data.repository.CatalogRepository
 import com.steamcards.data.repository.CollectionRepository
 import com.steamcards.data.repository.PaymentRefusedException
@@ -23,6 +24,20 @@ import java.io.IOException
  * les données vivent en mémoire, et le test les modifie directement.
  * Plus lisible qu'un mock : on voit exactement ce que fait chaque fonction.
  */
+
+/** Faux comptes en mémoire : nom → mot de passe (en clair, c'est un test). */
+class FakeAccountRepository : AccountRepository {
+    val accounts = mutableMapOf<String, String>()
+
+    override suspend fun connect(username: String, password: String): Boolean {
+        val savedPassword = accounts[username]
+        if (savedPassword == null) {
+            accounts[username] = password
+            return true
+        }
+        return savedPassword == password
+    }
+}
 
 class FakePlayerRepository : PlayerRepository {
     val player = MutableStateFlow(
