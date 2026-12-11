@@ -15,7 +15,7 @@ interface CollectionRepository {
     fun observeNbCards(): Flow<Int>
 
     /**
-     * Ouvre un paquet de 5 cartes et l'ajoute à l'album.
+     * Ouvre un paquet (5 cartes, ou 10 pour le Grand paquet) et l'ajoute à l'album.
      * Tout ou rien : si le Store ne répond pas pour une seule carte, rien n'est débité ni ajouté.
      * Échecs possibles : IOException / HttpException (réseau), PaymentRefusedException (paiement refusé).
      */

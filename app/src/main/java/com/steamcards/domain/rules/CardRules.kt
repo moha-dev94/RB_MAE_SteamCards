@@ -1,5 +1,6 @@
 package com.steamcards.domain.rules
 
+import com.steamcards.domain.model.PackPayment
 import com.steamcards.domain.model.Rarity
 
 /**
@@ -63,6 +64,29 @@ object CardRules {
     const val PACK_PRICE = 100
 
     const val CARDS_PER_PACK = 5
+
+    /** Grand paquet : 2 fois plus de cartes, un peu moins cher que 2 paquets Classiques. */
+    const val BIG_PACK_PRICE = 180
+    const val BIG_PACK_CARDS = 10
+
+    /** Nombre de cartes du paquet selon le mode de paiement : 10 pour le Grand paquet, 5 sinon. */
+    fun nbCardsFor(payment: PackPayment): Int {
+        if (payment == PackPayment.BIG) {
+            return BIG_PACK_CARDS
+        }
+        return CARDS_PER_PACK
+    }
+
+    /** Prix en pièces du paquet : 0 pour le paquet gratuit. */
+    fun priceFor(payment: PackPayment): Int {
+        if (payment == PackPayment.BIG) {
+            return BIG_PACK_PRICE
+        }
+        if (payment == PackPayment.COINS) {
+            return PACK_PRICE
+        }
+        return 0
+    }
 
     // Prix de revente d'un doublon : plus la carte est rare, plus elle rapporte.
     const val SELL_PRICE_COMMON = 10

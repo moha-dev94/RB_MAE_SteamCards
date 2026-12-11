@@ -61,7 +61,7 @@ private const val PACK_WOBBLE_MILLIS = 700      // un balancement du paquet ferm
 private const val PACK_BURST_MILLIS = 350       // le paquet qui éclate
 private const val DEAL_GAP_MILLIS = 120L        // écart entre deux cartes distribuées
 private const val DEAL_DURATION_MILLIS = 350    // le trajet d'une carte jusqu'à sa place
-private const val FIRST_FLIP_MILLIS = 900L      // la 1re carte se retourne quand les 5 sont posées
+private const val PAUSE_BEFORE_FLIP_MILLIS = 200L // petite pause entre la dernière carte posée et le 1er retournement
 private const val FLIP_GAP_MILLIS = 450L        // écart entre deux retournements
 private const val SPARKLES_MILLIS = 900         // les étincelles d'une Légendaire
 private const val NB_SPARKLES = 16
@@ -82,13 +82,13 @@ fun PackOpening(cards: List<GameCard>, packNumber: Int) {
     if (isPackOpened) {
         DealtCards(cards = cards, packNumber = packNumber)
     } else {
-        SealedPack(onOpened = { isPackOpened = true })
+        SealedPack(nbCards = cards.size, onOpened = { isPackOpened = true })
     }
 }
 
 /** Le paquet fermé, qui se balance doucement. Un toucher le fait grossir et disparaître. */
 @Composable
-private fun SealedPack(onOpened: () -> Unit) {
+private fun SealedPack(nbCards: Int, onOpened: () -> Unit) {
     // Balancement continu de -3° à +3°, pour donner envie de toucher le paquet.
     val wobble = rememberInfiniteTransition(label = "balancement du paquet")
     val angle by wobble.animateFloat(
@@ -138,7 +138,7 @@ private fun SealedPack(onOpened: () -> Unit) {
                     textAlign = TextAlign.Center,
                 )
                 Text(
-                    text = stringResource(R.string.shop_pack_size, CardRules.CARDS_PER_PACK),
+                    text = stringResource(R.string.shop_pack_size, nbCards),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onPrimary,
                 )
@@ -164,7 +164,7 @@ private fun DealtCards(cards: List<GameCard>, packNumber: Int) {
         // Clé unique par paquet et par position : un même jeu peut apparaître deux fois dans un paquet,
         // donc l'appId seul ne suffirait pas (deux éléments avec la même clé font planter la grille).
         itemsIndexed(cards, key = { index, card -> "$packNumber-$index-${card.appId}" }) { index, card ->
-            DealtCard(card = card, index = index, modifier = Modifier.padding(8.dp))
+            DealtCard(card = card, index = index, nbCards = cards.size, modifier = Modifier.padding(8.dp))
         }
     }
 }
@@ -175,7 +175,7 @@ private fun DealtCards(cards: List<GameCard>, packNumber: Int) {
  * avant 90°, on voit le dos ; après 90°, on voit la face.
  */
 @Composable
-private fun DealtCard(card: GameCard, index: Int, modifier: Modifier = Modifier) {
+private fun DealtCard(card: GameCard, index: Int, nbCards: Int, modifier: Modifier = Modifier) {
     // true une fois l'animation finie : après une rotation de l'écran, la carte reste posée et retournée.
     var isAnimationDone by rememberSaveable { mutableStateOf(false) }
 
@@ -198,9 +198,10 @@ private fun DealtCard(card: GameCard, index: Int, modifier: Modifier = Modifier)
             delay(index * DEAL_GAP_MILLIS)
             deal.animateTo(1f, tween(DEAL_DURATION_MILLIS, easing = FastOutSlowInEasing))
 
-            // 2. Les cartes se retournent dans l'ordre, une fois toutes posées.
+            // 2. Les cartes se retournent dans l'ordre, une fois toutes posées (5 ou 10 cartes).
+            val lastCardPosedAt = (nbCards - 1) * DEAL_GAP_MILLIS + DEAL_DURATION_MILLIS
             val timeAlreadySpent = index * DEAL_GAP_MILLIS + DEAL_DURATION_MILLIS
-            val flipTime = FIRST_FLIP_MILLIS + index * FLIP_GAP_MILLIS
+            val flipTime = lastCardPosedAt + PAUSE_BEFORE_FLIP_MILLIS + index * FLIP_GAP_MILLIS
             delay(flipTime - timeAlreadySpent)
             flip.animateTo(180f, tween(flipDurationFor(card.rarity)))
             isAnimationDone = true
@@ -345,7 +346,7 @@ private fun CardBack(modifier: Modifier = Modifier) {
 private fun SealedPackPreview() {
     SteamCardsTheme {
         Surface(color = MaterialTheme.colorScheme.background) {
-            SealedPack(onOpened = {})
+            SealedPack(nbCards = CardRules.CARDS_PER_PACK, onOpened = {})
         }
     }
 }

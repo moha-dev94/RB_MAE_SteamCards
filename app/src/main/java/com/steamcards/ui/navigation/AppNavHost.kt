@@ -85,7 +85,7 @@ private fun MainNavigation() {
                 // L'argument est typé : DetailViewModel le lit en Int dans son SavedStateHandle.
                 arguments = listOf(navArgument(Routes.ARG_APP_ID) { type = NavType.IntType }),
             ) {
-                DetailRoute()
+                DetailRoute(onBack = { navController.popBackStack() })
             }
             composable(Routes.DUEL_SETUP) {
                 DuelSetupRoute(onStartDuel = { teamAppIds -> navController.navigate(Routes.duel(teamAppIds)) })

@@ -87,6 +87,18 @@ class CollectionRepositoryImplTest {
     }
 
     @Test
+    fun bigPack_paysItsPriceAndAddsTenCards() = runTest {
+        givenCatalog(730, 570)
+        givenStoreDetails(730, 570)
+
+        val result = repository().openPack(PackPayment.BIG)
+
+        assertEquals(10, result.getOrNull()?.size)
+        verify(playerDao).spendCoins(CardRules.BIG_PACK_PRICE)
+        verify(ownedCardDao, times(10)).addCard(any(), any())
+    }
+
+    @Test
     fun duplicate_isAddedTwiceSoQuantityGrows() = runTest {
         givenCatalog(730) // un seul jeu : 5 fois le même
         givenStoreDetails(730)

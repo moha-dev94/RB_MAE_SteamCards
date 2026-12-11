@@ -24,6 +24,20 @@ data class DuelSetupUiState(
     val canStartDuel: Boolean
         get() = selectedAppIds.size == DuelEngine.TEAM_SIZE
 
+    /** Les cartes choisies, dans l'ordre du choix (pour les 3 emplacements de l'équipe). */
+    val selectedCards: List<GameCard>
+        get() {
+            val cards = ArrayList<GameCard>()
+            for (appId in selectedAppIds) {
+                for (card in albumCards) {
+                    if (card.appId == appId) {
+                        cards.add(card)
+                    }
+                }
+            }
+            return cards
+        }
+
     /** Somme des puissances des cartes choisies. */
     val teamPower: Int
         get() {

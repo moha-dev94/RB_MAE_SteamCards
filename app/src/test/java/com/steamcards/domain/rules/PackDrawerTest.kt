@@ -33,6 +33,11 @@ class PackDrawerTest {
     }
 
     @Test
+    fun bigPack_hasTenCards() {
+        assertEquals(10, PackDrawer.drawPack(catalog, Random(seed = 3), nbCards = 10).size)
+    }
+
+    @Test
     fun duplicates_arePossible() {
         // Catalogue d'un seul jeu : les 5 cartes sont forcément ce jeu (5 exemplaires = 4 doublons).
         val pack = PackDrawer.drawPack(listOf(sampleCard(appId = 730)))

@@ -10,16 +10,20 @@ import kotlin.random.Random
 object PackDrawer {
 
     /**
-     * Tire 5 cartes au hasard dans le catalogue. Une même carte peut sortir deux fois (doublon).
+     * Tire `nbCards` cartes au hasard dans le catalogue (5 par défaut). Une même carte peut sortir deux fois (doublon).
      * `random` est un paramètre pour que les tests utilisent Random(seed) et obtiennent toujours le même tirage.
      */
-    fun drawPack(catalog: List<GameCard>, random: Random = Random.Default): List<GameCard> {
+    fun drawPack(
+        catalog: List<GameCard>,
+        random: Random = Random.Default,
+        nbCards: Int = CardRules.CARDS_PER_PACK,
+    ): List<GameCard> {
         if (catalog.isEmpty()) {
             throw IllegalArgumentException("Impossible de tirer un paquet dans un catalogue vide")
         }
 
         val pack = ArrayList<GameCard>()
-        for (i in 0 until CardRules.CARDS_PER_PACK) {
+        for (i in 0 until nbCards) {
             val index = random.nextInt(catalog.size)
             pack.add(catalog[index])
         }

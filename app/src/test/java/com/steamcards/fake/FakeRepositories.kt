@@ -125,12 +125,14 @@ class FakeCollectionRepository(
         val newPlayer = when (payment) {
             PackPayment.FREE ->
                 if (player.isFreePackAvailable) player.copy(nbFreePacksLeft = player.nbFreePacksLeft - 1) else null
-            PackPayment.COINS ->
-                if (player.coins >= CardRules.PACK_PRICE) player.copy(coins = player.coins - CardRules.PACK_PRICE) else null
+            PackPayment.COINS, PackPayment.BIG -> {
+                val price = CardRules.priceFor(payment)
+                if (player.coins >= price) player.copy(coins = player.coins - price) else null
+            }
         } ?: return Result.failure(PaymentRefusedException())
 
         playerRepository.player.value = newPlayer
-        val cards = List(CardRules.CARDS_PER_PACK) { index -> sampleCard(appId = index + 1) }
+        val cards = List(CardRules.nbCardsFor(payment)) { index -> sampleCard(appId = index + 1) }
         nbCards.value += cards.size
         return Result.success(cards)
     }

@@ -16,11 +16,15 @@
     <string name="rarity_legendary">LÉGENDAIRE</string>
     <string name="card_power_label">PUISSANCE</string>
 
-    <!-- États de chargement et d'erreur -->
+    <!-- Communs -->
     <string name="loading">Chargement…</string>
     <string name="retry">Réessayer</string>
+    <string name="count_of">%1$d / %2$d</string>
 
-    <!-- Accueil -->
+    <!-- tools:ignore="PluralsCandidate" : ces nombres valent toujours 2 ou plus (cartes, pièces),
+         le pluriel est donc toujours juste. -->
+
+    <!-- Connexion -->
     <string name="login_title">Connecte-toi</string>
     <string name="login_username">Nom d\'utilisateur</string>
     <string name="login_password">Mot de passe</string>
@@ -29,35 +33,45 @@
     <string name="login_error_username">Entre un nom d\'utilisateur.</string>
     <string name="login_error_password">Entre un mot de passe.</string>
     <string name="login_error_name_taken">Ce nom est déjà pris et le mot de passe ne correspond pas.</string>
-    <string name="home_coins">Pièces : %1$d</string>
-    <string name="home_card_count">Jeux dans l\'album : %1$d</string>
-    <string name="home_catalog_size">Jeux dans le catalogue : %1$d</string>
-    <string name="home_duel_record">Victoires : %1$d · Défaites : %2$d</string>
-    <string name="home_free_pack_available">Paquets gratuits : %1$d / %2$d</string>
+
+    <!-- Accueil -->
+    <string name="home_coins_label">PIÈCES</string>
+    <string name="home_stat_album">Jeux dans l\'album</string>
+    <string name="home_stat_catalog">Jeux dans le catalogue</string>
+    <string name="home_stat_wins">Victoires</string>
+    <string name="home_stat_losses">Défaites</string>
+    <string name="home_free_packs_title">Paquets gratuits</string>
+    <string name="home_open_free_pack">Ouvrir un paquet gratuit</string>
     <string name="home_free_pack_taken">Nouveaux paquets gratuits à %1$s</string>
     <string name="home_catalog_error">Impossible de télécharger le catalogue Steam. Vérifie ta connexion Internet.</string>
 
-    <!-- tools:ignore="PluralsCandidate" : ces nombres valent toujours 2 ou plus (3 cartes, 30 ou 100 pièces),
-         le pluriel est donc toujours juste. -->
-
     <!-- Boutique -->
-    <string name="shop_open_free_pack">Ouvrir un paquet gratuit (%1$d / %2$d)</string>
+    <string name="shop_title">Boutique</string>
+    <string name="shop_free_pack_title">Paquet gratuit</string>
+    <string name="shop_free_pack_info" tools:ignore="PluralsCandidate">%1$d cartes · %2$d / %3$d disponibles</string>
+    <string name="shop_open_free_pack">Ouvrir un paquet gratuit</string>
     <string name="shop_free_packs_back_at">Paquets gratuits de retour à %1$s</string>
-    <string name="shop_buy_pack" tools:ignore="PluralsCandidate">Acheter un paquet (%1$d pièces)</string>
-    <string name="shop_hint">Choisis un paquet : 5 jeux Steam t\'attendent.</string>
-    <string name="shop_pack_size">%1$d cartes</string>
+    <string name="shop_buy_section">ACHETER AVEC DES PIÈCES</string>
+    <string name="shop_classic_pack">Classique</string>
+    <string name="shop_big_pack">Grand paquet</string>
+    <string name="shop_big_pack_discount">−10 %</string>
+    <string name="shop_pack_size" tools:ignore="PluralsCandidate">%1$d cartes</string>
+    <string name="shop_pack_price" tools:ignore="PluralsCandidate">%1$d pièces</string>
+    <string name="shop_opened_title">Ton paquet</string>
+    <string name="shop_opened_subtitle" tools:ignore="PluralsCandidate">%1$d cartes ajoutées à ton album</string>
+    <string name="shop_back_to_offers">Retour à la boutique</string>
     <string name="shop_tap_to_open">Touche le paquet pour l\'ouvrir</string>
-    <string name="shop_not_enough_coins">Pas assez de pièces pour acheter un paquet. Gagne des duels pour en obtenir.</string>
+    <string name="shop_not_enough_coins">Pas assez de pièces pour acheter ce paquet. Gagne des duels pour en obtenir.</string>
     <string name="shop_free_pack_taken">Plus de paquets gratuits pour l\'instant : 5 nouveaux arrivent toutes les 10 minutes.</string>
     <string name="shop_network_error">Impossible de récupérer les cartes sur Steam. Aucune pièce n\'a été débitée.</string>
 
     <!-- Album -->
+    <string name="album_title">Album</string>
     <string name="album_empty">Ton album est vide. Ouvre un paquet dans la Boutique pour obtenir tes premières cartes.</string>
     <string name="album_no_card_for_filter">Aucune carte ne correspond à ta recherche ou au filtre.</string>
     <string name="album_search_hint">Rechercher un jeu</string>
     <string name="album_search_clear">Effacer la recherche</string>
-    <string name="album_progress">Collection : %1$d / %2$d</string>
-    <string name="album_rarity_count">%1$s %2$d/%3$d</string>
+    <string name="album_progress_title">Collection</string>
     <string name="album_sort_label">Trier : %1$s</string>
     <string name="album_sort_popularity">Popularité</string>
     <string name="album_sort_name">Nom</string>
@@ -67,30 +81,37 @@
     <string name="album_duplicate_badge">x%1$d</string>
 
     <!-- Détail -->
+    <string name="detail_back">Retour</string>
     <string name="detail_owners">Propriétaires estimés (SteamSpy) : %1$s</string>
     <string name="detail_no_description">Description indisponible.</string>
     <string name="detail_open_steam">Voir sur Steam</string>
-    <string name="detail_quantity">Exemplaires possédés : %1$d</string>
+    <string name="detail_quantity_title">Exemplaires possédés</string>
     <string name="detail_sell_duplicate">Vendre un doublon (+%1$d pièces)</string>
     <string name="detail_not_found">Ce jeu est introuvable dans le catalogue.</string>
 
     <!-- Préparation du duel -->
+    <string name="duel_setup_title">Duel</string>
     <string name="duel_setup_need_cards" tools:ignore="PluralsCandidate">Il te faut au moins %1$d jeux dans l\'album pour lancer un duel. Ouvre des paquets dans la Boutique.</string>
     <string name="duel_setup_hint" tools:ignore="PluralsCandidate">Choisis %1$d cartes : tu devras reconnaître ces jeux à partir de leur description.</string>
-    <string name="duel_setup_team">Équipe : %1$d / %2$d · Puissance totale : %3$d</string>
-    <string name="duel_setup_start">Lancer le duel</string>
+    <string name="duel_setup_team_title">Ton équipe</string>
+    <string name="duel_setup_power">Puissance</string>
+    <string name="duel_setup_start">Lancer le duel (%1$d / %2$d)</string>
+    <string name="duel_setup_album_section">TON ALBUM</string>
 
     <!-- Duel -->
-    <string name="duel_player_score">Toi : %1$d</string>
-    <string name="duel_computer_score">Ordinateur : %1$d</string>
-    <string name="duel_question_number">Question %1$d / %2$d</string>
+    <string name="duel_question_number">QUESTION %1$d / %2$d</string>
+    <string name="duel_player_label">TOI</string>
+    <string name="duel_computer_label">ORDINATEUR</string>
     <string name="duel_question_prompt">Quel jeu correspond à cette description ?</string>
     <string name="duel_no_description">(description indisponible)</string>
     <string name="duel_invalid_team">Cette équipe n\'est plus valide. Reviens à la préparation du duel.</string>
+    <string name="duel_correct">Bonne réponse !</string>
+    <string name="duel_wrong">Raté !</string>
+    <string name="duel_points">+%1$d</string>
     <string name="duel_win">Victoire !</string>
     <string name="duel_loss">Défaite</string>
     <string name="duel_draw">Égalité</string>
-    <string name="duel_result_message" tools:ignore="PluralsCandidate">Score : %1$d à %2$d.\nTu gagnes %3$d pièces.</string>
+    <string name="duel_coins_earned" tools:ignore="PluralsCandidate">+%1$d pièces</string>
     <string name="duel_replay">Rejouer</string>
     <string name="duel_back">Retour</string>
 </resources>

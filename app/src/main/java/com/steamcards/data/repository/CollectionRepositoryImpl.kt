@@ -52,7 +52,7 @@ class CollectionRepositoryImpl @Inject constructor(
             return Result.failure(CardsUnavailableException())
         }
 
-        val drawnCards = PackDrawer.drawPack(catalog, random)
+        val drawnCards = PackDrawer.drawPack(catalog, random, CardRules.nbCardsFor(payment))
         try {
             // Une seule demande au Store par jeu, même si le jeu est tiré plusieurs fois.
             // LinkedHashMap garde l'ordre d'ajout.
@@ -144,7 +144,7 @@ class CollectionRepositoryImpl @Inject constructor(
                 val currentPeriod = CardRules.freePackPeriodAt(clock.millis())
                 isPaid = playerDao.takeFreePack(currentPeriod, CardRules.FREE_PACKS_PER_PERIOD) == 1
             } else {
-                isPaid = playerDao.spendCoins(CardRules.PACK_PRICE) == 1
+                isPaid = playerDao.spendCoins(CardRules.priceFor(payment)) == 1
             }
 
             // Lancer une exception ici annule la transaction : aucune carte n'est ajoutée.
