@@ -69,7 +69,7 @@ private const val NB_SPARKLES = 16
 /**
  * L'ouverture d'un paquet, en 3 temps :
  * 1. le paquet fermé se balance ; un toucher le fait éclater ;
- * 2. les 5 cartes arrivent du bas, face cachée, l'une après l'autre ;
+ * 2. les cartes (5 ou 10) arrivent du bas, face cachée, l'une après l'autre ;
  * 3. elles se retournent : plus la carte est rare, plus c'est lent, avec un halo
  *    de la couleur de sa rareté (et des étincelles pour une Légendaire).
  *
@@ -154,7 +154,7 @@ private fun SealedPack(nbCards: Int, onOpened: () -> Unit) {
     }
 }
 
-/** Les 5 cartes du paquet, en grille. */
+/** Les cartes du paquet (5 ou 10), en grille. */
 @Composable
 private fun DealtCards(cards: List<GameCard>, packNumber: Int) {
     LazyVerticalGrid(
