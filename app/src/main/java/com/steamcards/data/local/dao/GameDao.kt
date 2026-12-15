@@ -27,7 +27,7 @@ interface GameDao {
     @Query("SELECT COUNT(*) FROM games WHERE popularityRank > :minRank AND popularityRank <= :maxRank")
     suspend fun countGamesBetweenRanks(minRank: Int, maxRank: Int): Int
 
-    /** Tout le catalogue (environ 1 000 lignes) : sert au tirage des paquets et à la synchronisation. */
+    /** Tout le catalogue (environ 5 000 lignes) : sert au tirage des paquets et à la synchronisation. */
     @Query("SELECT * FROM games ORDER BY popularityRank")
     suspend fun getAllGames(): List<GameEntity>
 

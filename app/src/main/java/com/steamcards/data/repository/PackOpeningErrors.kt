@@ -8,5 +8,5 @@ import java.io.IOException
  */
 class CardsUnavailableException : IOException("Fiche du jeu indisponible sur le Store Steam")
 
-/** Le paiement a été refusé : pas assez de pièces, ou paquet gratuit déjà pris aujourd'hui. */
+/** Le paiement a été refusé : pas assez de pièces, ou plus de paquet gratuit dans la tranche de 10 minutes en cours. */
 class PaymentRefusedException : Exception("Paiement du paquet refusé")

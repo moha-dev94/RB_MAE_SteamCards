@@ -88,7 +88,7 @@ class DuelViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(0, state.playerScore)
-        // 0 point pour le joueur : défaite si l'ordinateur a marqué, égalité sinon. Dans les deux cas : 30 pièces.
+        // 0 point pour le joueur : défaite si l'ordinateur a marqué, égalité sinon. Dans les deux cas : DRAW_OR_LOSS_REWARD (50 pièces).
         val expectedOutcome = if (state.computerScore > 0) DuelOutcome.LOSS else DuelOutcome.DRAW
         assertEquals(DuelFinalResult(expectedOutcome, coinsEarned = DuelEngine.DRAW_OR_LOSS_REWARD), state.finalResult)
     }

@@ -6,7 +6,7 @@ import retrofit2.http.Query
 
 /**
  * API du Store Steam (non documentée officiellement, nombre d'appels limité).
- * On ne l'appelle que pour les 5 cartes d'un paquet ouvert, jamais pour tout le catalogue.
+ * On ne l'appelle que pour les cartes d'un paquet ouvert (5 ou 10), jamais pour tout le catalogue.
  */
 interface SteamStoreApi {
 

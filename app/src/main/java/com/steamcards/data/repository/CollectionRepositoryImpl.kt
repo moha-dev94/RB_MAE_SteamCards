@@ -65,7 +65,7 @@ class CollectionRepositoryImpl @Inject constructor(
 
             savePack(payment, drawnCards, detailedCardsById.values)
 
-            // Les 5 cartes du paquet, dans l'ordre du tirage, avec leur description et leur image.
+            // Les cartes du paquet (5 ou 10), dans l'ordre du tirage, avec leur description et leur image.
             val packCards = ArrayList<GameCard>()
             for (card in drawnCards) {
                 val detailedCard = detailedCardsById[card.appId]

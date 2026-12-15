@@ -40,7 +40,7 @@ data class ShopUiState(
     /** Heure à laquelle les paquets gratuits reviennent (millisecondes depuis 1970). */
     val nextFreePacksAt: Long = 0,
     val packStatus: PackStatus = PackStatus.IDLE,
-    /** Les 5 cartes du dernier paquet ouvert (utilisé quand packStatus = OPENED). */
+    /** Les cartes du dernier paquet ouvert (5, ou 10 pour le Grand paquet) (utilisé quand packStatus = OPENED). */
     val packCards: List<GameCard> = emptyList(),
     /** Change à chaque paquet : l'écran s'en sert pour rejouer l'animation de retournement. */
     val packNumber: Int = 0,
