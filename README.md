@@ -15,13 +15,28 @@ _(Captures prises sur l'émulateur, en mode clair.)_
 **Prérequis :** Android Studio 2026.2 ou plus récent (il embarque le JDK 25 utilisé par Gradle),
 Android SDK 37.1 (Android Studio le propose au premier build). Téléphone ou émulateur Android 8.0+ (`minSdk` 26).
 
-1. Cloner le dépôt : `git clone <adresse du dépôt>`
+1. Cloner le dépôt : `git clone https://github.com/moha-dev94/RB_MAE_SteamCards.git`
 2. L'ouvrir dans Android Studio (**File → Open**) et attendre la synchronisation Gradle.
 3. Lancer la configuration `app` sur un émulateur ou un téléphone.
 
 À chaque lancement, l'application affiche la page de connexion (voir « Compte » plus bas).
 Au premier lancement, elle télécharge ensuite le catalogue (connexion Internet nécessaire).
 Ensuite, l'album, le détail des cartes et les duels fonctionnent hors ligne.
+
+## Fonctionnalités
+
+| Écran | Ce qu'on y fait |
+| --- | --- |
+| Connexion | Se connecter, ou créer son compte si le nom est libre (hors décompte des 6 écrans) |
+| Accueil | Voir son solde, ses paquets gratuits restants, la taille de l'album et le bilan des duels |
+| Boutique | Ouvrir un paquet gratuit, un paquet Classique (5 cartes) ou un Grand paquet (10 cartes), avec animation |
+| Album | Parcourir sa collection : filtre par rareté, recherche, tri, progression par rareté |
+| Détail | Voir une carte en grand, sa description, l'ouvrir sur Steam, revendre un doublon |
+| Préparation du duel | Choisir 3 cartes de son album |
+| Duel | Répondre à 5 questions contre l'ordinateur et gagner des pièces |
+
+L'application suit le thème clair ou sombre du téléphone et fonctionne hors ligne une fois le catalogue téléchargé.
+En cas d'erreur réseau, un message et un bouton « Réessayer » s'affichent, sans perte de pièces.
 
 ## Règles du jeu
 
@@ -200,8 +215,13 @@ les écrans `*Screen.kt` et le thème.
 | #1 | `feature/ameliorations` | Catalogue de 5 000 jeux, animations, 5 paquets gratuits toutes les 10 min, recherche et tri de l'album, revente des doublons |
 | #2 | `feature/login` | Page de connexion |
 | #3 | `feature/ui-mobile` | Refonte mobile de l'interface (Grand paquet, duel façon quiz) |
+| #4 | `docs/readme-coherent` | README à jour avec les règles actuelles |
 
+## Équipe
 
-PROJET REALISE PAR
-ENNADIFI MOHAMED AMINE 
-BAUCHIERE RAFAEL
+Projet réalisé par **Mohamed-Amine ENNADIFI** et **Rafael BAUCHIERE**.
+
+| Membre | Contributions principales |
+| --- | --- |
+| Mohamed-Amine ENNADIFI | Architecture, couche de données (API, Room, repositories), ouverture de paquet, album, duel, tests, documentation |
+| Rafael BAUCHIERE | Catalogue de 5 000 jeux, animations, paquets gratuits, revente des doublons, page de connexion, refonte de l'interface |
