@@ -18,9 +18,8 @@ import org.junit.Assert.assertFalse
 import org.junit.Rule
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle() est marqué « expérimental »
+@OptIn(ExperimentalCoroutinesApi::class)
 class DetailViewModelTest {
-
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -28,7 +27,6 @@ class DetailViewModelTest {
     private val playerRepository = FakePlayerRepository()
     private val collectionRepository = FakeCollectionRepository(playerRepository)
 
-    /** Simule ce que fait Navigation : l'argument de la route "detail/{appId}" est rangé dans le SavedStateHandle. */
     private fun createViewModel(appId: Int?) = DetailViewModel(
         savedStateHandle = SavedStateHandle(if (appId == null) emptyMap() else mapOf(Routes.ARG_APP_ID to appId)),
         catalogRepository = catalogRepository,

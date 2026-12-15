@@ -14,9 +14,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle() est marqué « expérimental »
+@OptIn(ExperimentalCoroutinesApi::class)
 class DuelSetupViewModelTest {
-
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 

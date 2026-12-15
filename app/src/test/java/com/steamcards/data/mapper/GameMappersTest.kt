@@ -11,13 +11,10 @@ import org.junit.Assert.assertNull
 import org.junit.Test
 
 class GameMappersTest {
-
-    // Le même lecteur JSON que l'application, pour tester le vrai comportement.
     private val json = NetworkModule.provideJson()
 
     @Test
     fun steamSpyJson_isReadInOrderAndExtraFieldsAreIgnored() {
-        // Extrait réel de SteamSpy, raccourci. Le 2e jeu n'a pas de champ "developer".
         val steamSpyResponse = """
             {"570":{"appid":570,"name":"Dota 2","developer":"Valve","owners":"200,000,000 .. 500,000,000",
                     "positive":2281574,"negative":558463,"price":"0","ccu":854242},
@@ -26,8 +23,8 @@ class GameMappersTest {
 
         val games = json.decodeFromString<Map<String, SteamSpyGameDto>>(steamSpyResponse).values.toList()
 
-        assertEquals(listOf(570, 730), games.map { it.appid }) // l'ordre du JSON = le classement
-        assertEquals("", games[1].developer) // champ absent → valeur par défaut
+        assertEquals(listOf(570, 730), games.map { it.appid })
+        assertEquals("", games[1].developer)
     }
 
     @Test
@@ -47,19 +44,19 @@ class GameMappersTest {
         assertEquals(2, entity.popularityRank)
         assertEquals("LEGENDARY", entity.rarity)
         assertEquals(75, entity.power)
-        assertNull(entity.shortDescription) // viendra du Store plus tard
+        assertNull(entity.shortDescription)
         assertNull(entity.headerImageUrl)
     }
 
     @Test
     fun entity_toDomain_keepsAllFieldsAndReadsRarity() {
-        val entity = gameEntityFrom(SteamSpyGameDto(appid = 10, name = "Petit jeu", positive = 0, negative = 0), popularityRank = 2000) // rang 2 000 : Commune
+        val entity = gameEntityFrom(SteamSpyGameDto(appid = 10, name = "Petit jeu", positive = 0, negative = 0), popularityRank = 2000)
             .copy(shortDescription = "Une description", headerImageUrl = "https://exemple/header.jpg")
 
         val card = gameCardFrom(entity)
 
         assertEquals(Rarity.COMMON, card.rarity)
-        assertEquals(10, card.power) // aucun avis → puissance minimale
+        assertEquals(10, card.power)
         assertEquals("Une description", card.shortDescription)
         assertEquals("https://exemple/header.jpg", card.headerImageUrl)
     }
@@ -79,8 +76,8 @@ class GameMappersTest {
     fun htmlEntities_areDecoded() {
         assertEquals("Tom & Jerry", decodeHtmlEntities("Tom &amp; Jerry"))
         assertEquals("Le \"meilleur\" jeu", decodeHtmlEntities("Le &quot;meilleur&quot; jeu"))
-        assertEquals("C'est l'été", decodeHtmlEntities("C&#39;est l&#39;&#233;t&#xE9;")) // décimal et hexadécimal
-        assertEquals("&lt;", decodeHtmlEntities("&amp;lt;")) // pas de double décodage
+        assertEquals("C'est l'été", decodeHtmlEntities("C&#39;est l&#39;&#233;t&#xE9;"))
+        assertEquals("&lt;", decodeHtmlEntities("&amp;lt;"))
         assertEquals("Texte sans entité", decodeHtmlEntities("Texte sans entité"))
     }
 
@@ -105,5 +102,19 @@ class GameMappersTest {
 
         assertEquals("Un jeu de tir", data?.shortDescription)
         assertEquals("https://exemple/730.jpg", data?.headerImage)
+    }
+
+    @Test
+    fun emojiEntities_areDecodedAsOneEmoji() {
+        assertEquals("GG 😀", decodeHtmlEntities("GG &#128512;"))
+        assertEquals("GG 😀", decodeHtmlEntities("GG &#x1F600;"))
+        assertEquals("A", decodeHtmlEntities("&#X41;"))
+    }
+
+    @Test
+    fun invalidEntities_areLeftAsTheyAre() {
+        assertEquals("a&#0;b", decodeHtmlEntities("a&#0;b"))
+        assertEquals("a&#55357;b", decodeHtmlEntities("a&#55357;b"))
+        assertEquals("&#99999999999;", decodeHtmlEntities("&#99999999999;"))
     }
 }

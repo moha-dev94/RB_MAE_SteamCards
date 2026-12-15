@@ -56,28 +56,17 @@ import com.steamcards.ui.theme.rarityColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-// Durées des animations, en millisecondes : c'est ici qu'on règle le rythme de l'ouverture.
-private const val PACK_WOBBLE_MILLIS = 700      // un balancement du paquet fermé
-private const val PACK_BURST_MILLIS = 350       // le paquet qui éclate
-private const val DEAL_GAP_MILLIS = 120L        // écart entre deux cartes distribuées
-private const val DEAL_DURATION_MILLIS = 350    // le trajet d'une carte jusqu'à sa place
-private const val PAUSE_BEFORE_FLIP_MILLIS = 200L // petite pause entre la dernière carte posée et le 1er retournement
-private const val FLIP_GAP_MILLIS = 450L        // écart entre deux retournements
-private const val SPARKLES_MILLIS = 900         // les étincelles d'une Légendaire
+private const val PACK_WOBBLE_MILLIS = 700
+private const val PACK_BURST_MILLIS = 350
+private const val DEAL_GAP_MILLIS = 120L
+private const val DEAL_DURATION_MILLIS = 350
+private const val PAUSE_BEFORE_FLIP_MILLIS = 200L
+private const val FLIP_GAP_MILLIS = 450L
+private const val SPARKLES_MILLIS = 900
 private const val NB_SPARKLES = 16
 
-/**
- * L'ouverture d'un paquet, en 3 temps :
- * 1. le paquet fermé se balance ; un toucher le fait éclater ;
- * 2. les 5 cartes arrivent du bas, face cachée, l'une après l'autre ;
- * 3. elles se retournent : plus la carte est rare, plus c'est lent, avec un halo
- *    de la couleur de sa rareté (et des étincelles pour une Légendaire).
- *
- * État purement visuel : il reste dans l'écran, le ViewModel n'en sait rien.
- */
 @Composable
 fun PackOpening(cards: List<GameCard>, packNumber: Int) {
-    // rememberSaveable(packNumber) : remis à false à chaque nouveau paquet, mais gardé après une rotation de l'écran.
     var isPackOpened by rememberSaveable(packNumber) { mutableStateOf(false) }
     if (isPackOpened) {
         DealtCards(cards = cards, packNumber = packNumber)
@@ -86,10 +75,8 @@ fun PackOpening(cards: List<GameCard>, packNumber: Int) {
     }
 }
 
-/** Le paquet fermé, qui se balance doucement. Un toucher le fait grossir et disparaître. */
 @Composable
 private fun SealedPack(nbCards: Int, onOpened: () -> Unit) {
-    // Balancement continu de -3° à +3°, pour donner envie de toucher le paquet.
     val wobble = rememberInfiniteTransition(label = "balancement du paquet")
     val angle by wobble.animateFloat(
         initialValue = -3f,
@@ -98,7 +85,6 @@ private fun SealedPack(nbCards: Int, onOpened: () -> Unit) {
         label = "angle du paquet",
     )
 
-    // 0 = paquet fermé ; 1 = paquet éclaté (plus gros et transparent).
     val burst = remember { Animatable(0f) }
     val scope = rememberCoroutineScope()
 
@@ -117,7 +103,6 @@ private fun SealedPack(nbCards: Int, onOpened: () -> Unit) {
                     Brush.linearGradient(listOf(MaterialTheme.colorScheme.primary, MaterialTheme.colorScheme.tertiary)),
                 )
                 .clickable {
-                    // Un seul toucher compte : on ignore les suivants pendant l'éclatement.
                     if (burst.value == 0f && !burst.isRunning) {
                         scope.launch {
                             burst.animateTo(1f, tween(PACK_BURST_MILLIS))
@@ -154,32 +139,22 @@ private fun SealedPack(nbCards: Int, onOpened: () -> Unit) {
     }
 }
 
-/** Les 5 cartes du paquet, en grille. */
 @Composable
 private fun DealtCards(cards: List<GameCard>, packNumber: Int) {
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 160.dp), // 2 colonnes en portrait, plus en paysage
+        columns = GridCells.Adaptive(minSize = 160.dp),
         contentPadding = PaddingValues(8.dp),
     ) {
-        // Clé unique par paquet et par position : un même jeu peut apparaître deux fois dans un paquet,
-        // donc l'appId seul ne suffirait pas (deux éléments avec la même clé font planter la grille).
         itemsIndexed(cards, key = { index, card -> "$packNumber-$index-${card.appId}" }) { index, card ->
             DealtCard(card = card, index = index, nbCards = cards.size, modifier = Modifier.padding(8.dp))
         }
     }
 }
 
-/**
- * Une carte qui arrive du bas de l'écran, face cachée, puis se retourne.
- * La rotation autour de l'axe vertical (rotationY) va de 0° à 180° :
- * avant 90°, on voit le dos ; après 90°, on voit la face.
- */
 @Composable
 private fun DealtCard(card: GameCard, index: Int, nbCards: Int, modifier: Modifier = Modifier) {
-    // true une fois l'animation finie : après une rotation de l'écran, la carte reste posée et retournée.
     var isAnimationDone by rememberSaveable { mutableStateOf(false) }
 
-    // Si l'animation a déjà eu lieu, on démarre directement à la fin.
     var startDeal = 0f
     var startFlip = 0f
     var startSparkles = 0f
@@ -188,17 +163,15 @@ private fun DealtCard(card: GameCard, index: Int, nbCards: Int, modifier: Modifi
         startFlip = 180f
         startSparkles = 1f
     }
-    val deal = remember { Animatable(startDeal) }         // 0 = en bas de l'écran ; 1 = posée à sa place
-    val flip = remember { Animatable(startFlip) }         // 0° = dos visible ; 180° = face visible
-    val sparkles = remember { Animatable(startSparkles) } // 0 → 1 : les étincelles s'éloignent et s'effacent
+    val deal = remember { Animatable(startDeal) }
+    val flip = remember { Animatable(startFlip) }
+    val sparkles = remember { Animatable(startSparkles) }
 
     LaunchedEffect(Unit) {
         if (!isAnimationDone) {
-            // 1. Distribution : chaque carte part un peu après la précédente.
             delay(index * DEAL_GAP_MILLIS)
             deal.animateTo(1f, tween(DEAL_DURATION_MILLIS, easing = FastOutSlowInEasing))
 
-            // 2. Les cartes se retournent dans l'ordre, une fois toutes posées (5 ou 10 cartes).
             val lastCardPosedAt = (nbCards - 1) * DEAL_GAP_MILLIS + DEAL_DURATION_MILLIS
             val timeAlreadySpent = index * DEAL_GAP_MILLIS + DEAL_DURATION_MILLIS
             val flipTime = lastCardPosedAt + PAUSE_BEFORE_FLIP_MILLIS + index * FLIP_GAP_MILLIS
@@ -206,7 +179,6 @@ private fun DealtCard(card: GameCard, index: Int, nbCards: Int, modifier: Modifi
             flip.animateTo(180f, tween(flipDurationFor(card.rarity)))
             isAnimationDone = true
 
-            // 3. Une Légendaire lance des étincelles.
             if (card.rarity == Rarity.LEGENDARY) {
                 sparkles.animateTo(1f, tween(SPARKLES_MILLIS))
             }
@@ -218,13 +190,11 @@ private fun DealtCard(card: GameCard, index: Int, nbCards: Int, modifier: Modifi
 
     Box(
         modifier = modifier.graphicsLayer {
-            // La carte monte depuis le bas en se redressant, et devient visible en chemin.
             translationY = (1f - deal.value) * 800f
             rotationZ = (1f - deal.value) * -15f
             alpha = deal.value
         },
     ) {
-        // Le halo est dessiné en premier : il dépasse un peu derrière la carte.
         if (isFaceVisible && card.rarity != Rarity.COMMON) {
             RarityHalo(rarity = card.rarity, color = color, modifier = Modifier.matchParentSize())
         }
@@ -232,11 +202,9 @@ private fun DealtCard(card: GameCard, index: Int, nbCards: Int, modifier: Modifi
         Box(
             modifier = Modifier.graphicsLayer {
                 rotationY = flip.value
-                cameraDistance = 12f * density // sans ça, la perspective déforme trop la carte
+                cameraDistance = 12f * density
             },
         ) {
-            // La face est toujours là (c'est elle qui donne sa taille à la carte), mais invisible au début.
-            // Elle est pré-tournée de 180° pour ne pas apparaître à l'envers une fois retournée.
             GameCardView(
                 card = card,
                 modifier = Modifier.graphicsLayer {
@@ -255,7 +223,6 @@ private fun DealtCard(card: GameCard, index: Int, nbCards: Int, modifier: Modifi
     }
 }
 
-/** Plus la carte est rare, plus elle met de temps à se retourner : ça fait monter le suspense. */
 private fun flipDurationFor(rarity: Rarity): Int {
     if (rarity == Rarity.LEGENDARY) {
         return 1200
@@ -269,10 +236,6 @@ private fun flipDurationFor(rarity: Rarity): Int {
     return 500
 }
 
-/**
- * Une lueur de la couleur de la rareté, un peu plus grande que la carte.
- * Fixe pour une Rare ; elle « respire » (s'allume et s'éteint doucement) pour une Épique ou une Légendaire.
- */
 @Composable
 private fun RarityHalo(rarity: Rarity, color: Color, modifier: Modifier = Modifier) {
     var haloAlpha = 0.35f
@@ -296,7 +259,6 @@ private fun RarityHalo(rarity: Rarity, color: Color, modifier: Modifier = Modifi
     )
 }
 
-/** Des étincelles qui partent du centre de la carte dans toutes les directions, puis s'effacent. */
 @Composable
 private fun Sparkles(progress: Float, color: Color, modifier: Modifier = Modifier) {
     Canvas(modifier = modifier) {
@@ -304,7 +266,6 @@ private fun Sparkles(progress: Float, color: Color, modifier: Modifier = Modifie
         for (i in 0 until NB_SPARKLES) {
             val angle = Math.toRadians(i * 360.0 / NB_SPARKLES)
 
-            // Une étincelle sur deux va moins loin : l'explosion paraît moins régulière.
             var distance = maxDistance * progress
             if (i % 2 == 1) {
                 distance = distance * 0.6f
@@ -314,15 +275,14 @@ private fun Sparkles(progress: Float, color: Color, modifier: Modifier = Modifie
             val y = center.y + (Math.sin(angle) * distance).toFloat()
             drawCircle(
                 color = color,
-                radius = 6.dp.toPx() * (1f - progress), // de plus en plus petites…
+                radius = 6.dp.toPx() * (1f - progress),
                 center = Offset(x, y),
-                alpha = 1f - progress, // …et de plus en plus transparentes
+                alpha = 1f - progress,
             )
         }
     }
 }
 
-/** Le dos d'une fiche : le nom de l'application, comme un tampon de bibliothèque. */
 @Composable
 private fun CardBack(modifier: Modifier = Modifier) {
     OutlinedCard(

@@ -5,10 +5,6 @@ import androidx.compose.ui.text.font.FontFamily
 
 private val defaultTypography = Typography()
 
-/**
- * Titres en serif (comme une fiche imprimée), texte courant avec la police système.
- * La puissance des cartes utilisera FontFamily.Monospace directement, comme une cote de bibliothèque.
- */
 val SteamCardsTypography = Typography(
     displayLarge = defaultTypography.displayLarge.copy(fontFamily = FontFamily.Serif),
     displayMedium = defaultTypography.displayMedium.copy(fontFamily = FontFamily.Serif),

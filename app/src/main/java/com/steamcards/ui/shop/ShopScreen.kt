@@ -56,12 +56,6 @@ fun ShopRoute(viewModel: ShopViewModel = hiltViewModel()) {
     )
 }
 
-/**
- * Boutique sans état, en 3 cas :
- * - ouverture en cours : attente ;
- * - paquet ouvert : les cartes prennent tout l'écran, avec « Retour à la boutique » en bas ;
- * - sinon : les offres (et le message d'erreur s'il y en a un).
- */
 @Composable
 fun ShopScreen(
     uiState: ShopUiState,
@@ -86,7 +80,6 @@ fun ShopScreen(
     }
 }
 
-/** Le titre et le solde, puis le paquet gratuit et les deux paquets payants. */
 @Composable
 private fun Offers(
     uiState: ShopUiState,
@@ -129,7 +122,6 @@ private fun Offers(
                 onBuy = onBuyPack,
                 modifier = Modifier.weight(1f),
             )
-            // Le Grand paquet est de la couleur du texte : encre foncée en mode clair, crème en mode sombre.
             OfferCard(
                 name = stringResource(R.string.shop_big_pack),
                 nbCards = CardRules.BIG_PACK_CARDS,
@@ -144,7 +136,6 @@ private fun Offers(
     }
 }
 
-/** Le message d'erreur dans une fiche, avec « Réessayer » si c'est un problème de réseau. */
 @Composable
 private fun ErrorCard(messageRes: Int, canRetry: Boolean, onRetry: () -> Unit) {
     InfoCard(modifier = Modifier.fillMaxWidth()) {
@@ -161,7 +152,6 @@ private fun ErrorCard(messageRes: Int, canRetry: Boolean, onRetry: () -> Unit) {
     }
 }
 
-/** Le paquet gratuit : petit paquet rouge, stock restant en barres, et le grand bouton. */
 @Composable
 private fun FreePackCard(uiState: ShopUiState, onOpenFreePack: () -> Unit) {
     InfoCard(modifier = Modifier.fillMaxWidth()) {
@@ -206,7 +196,6 @@ private fun FreePackCard(uiState: ShopUiState, onOpenFreePack: () -> Unit) {
     }
 }
 
-/** Une offre payante : l'image du paquet (« ×5 »), son nom, son nombre de cartes et un bouton avec le prix. */
 @Composable
 private fun OfferCard(
     name: String,
@@ -260,7 +249,6 @@ private fun OfferCard(
     }
 }
 
-/** Le dessin d'un paquet : un rectangle arrondi coloré avec un texte au centre. */
 @Composable
 private fun PackPicture(text: String, color: Color, textColor: Color, modifier: Modifier = Modifier) {
     Box(
@@ -278,7 +266,6 @@ private fun PackPicture(text: String, color: Color, textColor: Color, modifier: 
     }
 }
 
-/** Le paquet ouvert prend toute la place, avec le solde en haut et « Retour à la boutique » en bas. */
 @Composable
 private fun OpenedPack(uiState: ShopUiState, onBackToShop: () -> Unit) {
     Column(modifier = Modifier.fillMaxSize()) {
@@ -296,7 +283,6 @@ private fun OpenedPack(uiState: ShopUiState, onBackToShop: () -> Unit) {
             }
             CoinChip(coins = uiState.coins)
         }
-        // weight : le paquet prend toute la hauteur restante entre le titre et le bouton.
         Box(modifier = Modifier.weight(1f)) {
             PackOpening(cards = uiState.packCards, packNumber = uiState.packNumber)
         }

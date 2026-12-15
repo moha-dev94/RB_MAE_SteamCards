@@ -15,22 +15,18 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import javax.inject.Singleton
 
-/**
- * Explique à Hilt comment fabriquer la base et les DAO.
- * Les repositories n'ont qu'à demander un GameDao dans leur constructeur : Hilt le fournit.
- */
 @Module
-@InstallIn(SingletonComponent::class) // une seule instance pour toute la vie de l'application
+@InstallIn(SingletonComponent::class)
 object DatabaseModule {
-
     @Provides
-    @Singleton // ouvrir la base coûte cher : on ne le fait qu'une fois
+    @Singleton
     fun provideDatabase(@ApplicationContext context: Context): SteamCardsDatabase =
         Room.databaseBuilder(context, SteamCardsDatabase::class.java, SteamCardsDatabase.DATABASE_NAME)
-            .addCallback(SteamCardsDatabase.createPlayerOnFirstLaunch)
-            // Migration : la mise à jour garde l'album et les pièces du joueur.
-            .addMigrations(SteamCardsDatabase.MIGRATION_1_TO_2, SteamCardsDatabase.MIGRATION_2_TO_3)
-            // Filet de sécurité : si une migration manque un jour, la base est effacée au lieu de planter.
+            .addMigrations(
+                SteamCardsDatabase.MIGRATION_1_TO_2,
+                SteamCardsDatabase.MIGRATION_2_TO_3,
+                SteamCardsDatabase.MIGRATION_3_TO_4,
+            )
             .fallbackToDestructiveMigration(dropAllTables = true)
             .build()
 

@@ -45,21 +45,15 @@ import com.steamcards.ui.components.StockBar
 import com.steamcards.ui.components.formatHour
 import com.steamcards.ui.theme.SteamCardsTheme
 
-/**
- * Point d'entrée de l'écran : récupère le ViewModel et son état, puis délègue l'affichage
- * à HomeScreen, qui ne connaît ni le ViewModel ni Hilt (state hoisting).
- */
 @Composable
 fun HomeRoute(
     onOpenShop: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
-    // collectAsStateWithLifecycle : arrête d'écouter quand l'application passe en arrière-plan.
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     HomeScreen(uiState = uiState, onOpenShop = onOpenShop, onRetry = viewModel::onRetry)
 }
 
-/** Écran d'accueil sans état : il affiche uiState et remonte les clics. */
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
@@ -75,11 +69,6 @@ fun HomeScreen(
     }
 }
 
-/**
- * En haut : le titre, les pièces et les 4 chiffres du joueur. En bas : les paquets gratuits.
- * BoxWithConstraints donne la hauteur de l'écran : la colonne fait au moins cette hauteur,
- * et SpaceBetween pousse les paquets gratuits tout en bas. Sur un petit écran, tout défile.
- */
 @Composable
 private fun HomeContent(uiState: HomeUiState, onOpenShop: () -> Unit) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -112,7 +101,6 @@ private fun HomeContent(uiState: HomeUiState, onOpenShop: () -> Unit) {
     }
 }
 
-/** Les pièces en grand, à côté d'une grosse pièce rouge. */
 @Composable
 private fun CoinsCard(coins: Int) {
     InfoCard(modifier = Modifier.fillMaxWidth()) {
@@ -135,10 +123,8 @@ private fun CoinsCard(coins: Int) {
     }
 }
 
-/** Une petite fiche : icône, chiffre en grand et libellé. */
 @Composable
 private fun StatTile(icon: ImageVector, value: Int, labelRes: Int, modifier: Modifier = Modifier) {
-    // height : les 4 fiches ont la même taille, même si un libellé tient sur 2 lignes.
     InfoCard(modifier = modifier.height(160.dp)) {
         Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Text(
@@ -155,7 +141,6 @@ private fun StatTile(icon: ImageVector, value: Int, labelRes: Int, modifier: Mod
     }
 }
 
-/** « Paquets gratuits 3 / 5 », les 5 barres, et le bouton qui mène à la Boutique. */
 @Composable
 private fun FreePacksCard(uiState: HomeUiState, onOpenShop: () -> Unit, modifier: Modifier = Modifier) {
     InfoCard(modifier = modifier.fillMaxWidth()) {
@@ -175,7 +160,7 @@ private fun FreePacksCard(uiState: HomeUiState, onOpenShop: () -> Unit, modifier
         StockBar(filled = uiState.nbFreePacksLeft, total = CardRules.FREE_PACKS_PER_PERIOD)
         Button(
             onClick = onOpenShop,
-            enabled = uiState.isFreePackAvailable, // grisé quand les 5 paquets gratuits ont été pris
+            enabled = uiState.isFreePackAvailable,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),

@@ -41,7 +41,6 @@ fun LoginRoute(
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
-    // Dès que la connexion réussit, on prévient AppNavHost qui affiche le reste de l'application.
     LaunchedEffect(uiState.isLoggedIn) {
         if (uiState.isLoggedIn) {
             onLoggedIn()
@@ -56,7 +55,6 @@ fun LoginRoute(
     )
 }
 
-/** Page de connexion sans état : nom, mot de passe, message d'erreur et bouton. */
 @Composable
 fun LoginScreen(
     uiState: LoginUiState,
@@ -64,7 +62,6 @@ fun LoginScreen(
     onPasswordChanged: (String) -> Unit,
     onSubmit: () -> Unit,
 ) {
-    // safeDrawingPadding : le formulaire ne passe ni sous la barre d'état, ni sous le clavier.
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -75,7 +72,7 @@ fun LoginScreen(
             modifier = Modifier
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp)
-                .widthIn(max = 400.dp), // sur tablette ou en paysage, le formulaire ne s'étire pas
+                .widthIn(max = 400.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
@@ -88,7 +85,7 @@ fun LoginScreen(
                 onValueChange = onUsernameChanged,
                 label = { Text(stringResource(R.string.login_username)) },
                 singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next), // « Suivant » passe au mot de passe
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Next),
                 modifier = Modifier.fillMaxWidth(),
             )
 
@@ -97,9 +94,9 @@ fun LoginScreen(
                 onValueChange = onPasswordChanged,
                 label = { Text(stringResource(R.string.login_password)) },
                 singleLine = true,
-                visualTransformation = PasswordVisualTransformation(), // affiche des points à la place des lettres
+                visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-                keyboardActions = KeyboardActions(onDone = { onSubmit() }), // « OK » du clavier = bouton
+                keyboardActions = KeyboardActions(onDone = { onSubmit() }),
                 modifier = Modifier.fillMaxWidth(),
             )
 

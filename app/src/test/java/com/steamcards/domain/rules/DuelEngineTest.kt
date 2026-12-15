@@ -11,7 +11,6 @@ import org.junit.Test
 import kotlin.random.Random
 
 class DuelEngineTest {
-
     private val playerCard = sampleCard(appId = 1, name = "Hades", power = 95)
     private val question = Question(playerCard, "_____ est un rogue-like.", listOf("Hades", "Celeste", "Terraria", "Portal 2"))
     private val computerTeam = listOf(sampleCard(10, power = 40), sampleCard(11, power = 60), sampleCard(12, power = 80))
@@ -39,8 +38,8 @@ class DuelEngineTest {
         }
 
         assertTrue(seenPoints.all { it in possibleComputerPoints })
-        assertTrue(0 in seenPoints) // sur 50 essais, l'ordinateur rate au moins une fois…
-        assertTrue(seenPoints.any { it > 0 }) // …et marque au moins une fois
+        assertTrue(0 in seenPoints)
+        assertTrue(seenPoints.any { it > 0 })
     }
 
     @Test

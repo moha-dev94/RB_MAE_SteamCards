@@ -57,7 +57,6 @@ fun DetailRoute(
     viewModel: DetailViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // LocalUriHandler : ouvre une adresse dans le navigateur du téléphone, sans écrire d'Intent nous-mêmes.
     val uriHandler = LocalUriHandler.current
     DetailScreen(
         uiState = uiState,
@@ -93,11 +92,6 @@ fun DetailScreen(
     }
 }
 
-/**
- * En haut : le bouton retour, la carte en grand, la description. En bas, à portée de pouce :
- * les exemplaires avec le bouton de vente, et « Voir sur Steam ».
- * Même technique que l'accueil : SpaceBetween pousse les boutons en bas, et tout défile sur un petit écran.
- */
 @Composable
 private fun CardDetail(
     card: GameCard,
@@ -123,7 +117,6 @@ private fun CardDetail(
                 ) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.detail_back))
                 }
-                // widthIn : en paysage, la carte ne s'étire pas sur toute la largeur de l'écran.
                 GameCardView(card = card, modifier = Modifier.widthIn(max = 480.dp).fillMaxWidth())
                 var description = card.shortDescription
                 if (description == null) {
@@ -159,7 +152,7 @@ private fun CardDetail(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Outlined.OpenInNew,
-                        contentDescription = null, // le texte du bouton suffit
+                        contentDescription = null,
                         modifier = Modifier.padding(end = ButtonDefaults.IconSpacing),
                     )
                     Text(stringResource(R.string.detail_open_steam))
@@ -169,7 +162,6 @@ private fun CardDetail(
     }
 }
 
-/** « Exemplaires possédés 3 » et le bouton de vente, grisé tant qu'il n'y a qu'un exemplaire. */
 @Composable
 private fun CopiesCard(quantity: Int, sellPrice: Int, canSellDuplicate: Boolean, onSellDuplicate: () -> Unit) {
     InfoCard(modifier = Modifier.fillMaxWidth()) {

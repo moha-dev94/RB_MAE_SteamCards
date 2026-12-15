@@ -22,25 +22,21 @@ class PlayerRepositoryImpl @Inject constructor(
     private val playerDao: PlayerDao,
     private val duelResultDao: DuelResultDao,
     private val transactionRunner: TransactionRunner,
+    private val currentAccount: CurrentAccount,
     private val clock: Clock,
 ) : PlayerRepository {
-
     override fun observePlayer(): Flow<Player> {
-        // filterNotNull : la ligne existe toujours (créée avec la base), on écarte juste le type nullable.
-        // combine : le Player est recalculé quand la ligne change, mais aussi quand une nouvelle période
-        // de 10 minutes commence (les paquets gratuits reviennent sans que la base ne change).
-        return combine(playerDao.observePlayer().filterNotNull(), newPeriodTicks()) { playerEntity, _ ->
+        return combine(playerDao.observePlayer(currentAccount.username).filterNotNull(), newPeriodTicks()) { playerEntity, _ ->
             playerFrom(playerEntity)
         }
     }
 
-    /** Émet une première fois tout de suite, puis au début de chaque nouvelle période de 10 minutes. */
     private fun newPeriodTicks(): Flow<Long> {
         return flow {
             while (true) {
                 val now = clock.millis()
                 emit(CardRules.freePackPeriodAt(now))
-                delay(CardRules.nextFreePacksAt(now) - now) // attend la prochaine période
+                delay(CardRules.nextFreePacksAt(now) - now)
             }
         }
     }
@@ -60,15 +56,15 @@ class PlayerRepositoryImpl @Inject constructor(
     }
 
     override fun observeDuelRecord(): Flow<DuelRecord> {
-        return duelResultDao.observeDuelRecord()
+        return duelResultDao.observeDuelRecord(currentAccount.username)
     }
 
     override suspend fun saveDuelResult(finalState: DuelState, outcome: DuelOutcome, coinsEarned: Int) {
-        // Transaction : impossible d'avoir les pièces sans la ligne d'historique (ou l'inverse).
         transactionRunner.runInTransaction {
-            playerDao.addCoins(coinsEarned)
+            playerDao.addCoins(currentAccount.username, coinsEarned)
             duelResultDao.insertResult(
                 DuelResultEntity(
+                    username = currentAccount.username,
                     playerScore = finalState.playerScore,
                     computerScore = finalState.computerScore,
                     outcome = outcome.name,

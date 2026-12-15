@@ -16,9 +16,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle() est marqué « expérimental »
+@OptIn(ExperimentalCoroutinesApi::class)
 class AlbumViewModelTest {
-
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -41,7 +40,7 @@ class AlbumViewModelTest {
 
         assertFalse(viewModel.uiState.value.isLoading)
         assertEquals(listOf(legendaryCard, commonCard), viewModel.uiState.value.visibleCards)
-        assertEquals(2, viewModel.uiState.value.visibleCards.first().quantity) // le doublon garde sa quantité
+        assertEquals(2, viewModel.uiState.value.visibleCards.first().quantity)
     }
 
     @Test
@@ -56,7 +55,7 @@ class AlbumViewModelTest {
         viewModel.onRarityFilterSelected(Rarity.EPIC)
         assertTrue(viewModel.uiState.value.visibleCards.isEmpty())
 
-        viewModel.onRarityFilterSelected(null) // « Toutes »
+        viewModel.onRarityFilterSelected(null)
         assertEquals(3, viewModel.uiState.value.visibleCards.size)
     }
 
@@ -66,7 +65,7 @@ class AlbumViewModelTest {
         advanceUntilIdle()
         assertTrue(viewModel.uiState.value.allCards.isEmpty())
 
-        collectionRepository.album.value = listOf(commonCard) // un paquet vient d'être ouvert
+        collectionRepository.album.value = listOf(commonCard)
         advanceUntilIdle()
 
         assertEquals(listOf(commonCard), viewModel.uiState.value.allCards)
@@ -84,7 +83,7 @@ class AlbumViewModelTest {
         viewModel.onSearchQueryChanged("hAdEs")
         assertEquals(listOf(hades, hadesTwo), viewModel.uiState.value.visibleCards)
 
-        viewModel.onSearchQueryChanged("") // croix « Effacer »
+        viewModel.onSearchQueryChanged("")
         assertEquals(3, viewModel.uiState.value.visibleCards.size)
     }
 
@@ -106,7 +105,7 @@ class AlbumViewModelTest {
         viewModel.onSortOrderSelected(AlbumSort.RARITY)
         assertEquals(listOf(weakLegendary, rare, strongCommon), viewModel.uiState.value.visibleCards)
 
-        viewModel.onSortOrderSelected(AlbumSort.POPULARITY) // l'ordre de la base
+        viewModel.onSortOrderSelected(AlbumSort.POPULARITY)
         assertEquals(listOf(weakLegendary, strongCommon, rare), viewModel.uiState.value.visibleCards)
     }
 
@@ -119,9 +118,9 @@ class AlbumViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(3350, state.nbGamesInCatalog)
-        assertEquals(1, state.nbOwnedOfRarity(Rarity.LEGENDARY)) // le doublon compte une seule fois
+        assertEquals(1, state.nbOwnedOfRarity(Rarity.LEGENDARY))
         assertEquals(2, state.nbOwnedOfRarity(Rarity.COMMON))
         assertEquals(100, state.nbGamesOfRarity(Rarity.LEGENDARY))
-        assertEquals(0, state.nbGamesOfRarity(Rarity.EPIC)) // aucune Épique encore téléchargée
+        assertEquals(0, state.nbGamesOfRarity(Rarity.EPIC))
     }
 }

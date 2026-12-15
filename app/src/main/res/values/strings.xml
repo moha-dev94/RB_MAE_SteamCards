@@ -30,8 +30,8 @@
     <string name="login_password">Mot de passe</string>
     <string name="login_button">Se connecter</string>
     <string name="login_hint">Un nouveau nom crée un nouveau compte.</string>
-    <string name="login_error_username">Entre un nom d\'utilisateur.</string>
-    <string name="login_error_password">Entre un mot de passe.</string>
+    <string name="login_error_username">Entre un nom d\'utilisateur (20 caractères maximum).</string>
+    <string name="login_error_password">Le mot de passe doit faire au moins 3 caractères, sans espace.</string>
     <string name="login_error_name_taken">Ce nom est déjà pris et le mot de passe ne correspond pas.</string>
 
     <!-- Accueil -->

@@ -19,32 +19,27 @@ import java.io.IOException
 import java.time.Clock
 import javax.inject.Inject
 
-/**
- * Implémentation du catalogue : SteamSpy pour les données fraîches, Room comme cache.
- * @Inject constructor : Hilt sait créer cette classe en lui fournissant l'API, les DAO et l'horloge.
- */
 class CatalogRepositoryImpl @Inject constructor(
     private val steamSpyApi: SteamSpyApi,
     private val gameDao: GameDao,
     private val playerDao: PlayerDao,
     private val clock: Clock,
 ) : CatalogRepository {
-
     override suspend fun syncCatalogIfNeeded(): Result<Unit> {
         val catalogIsEmpty = gameDao.countGames() == 0
         if (!catalogIsEmpty && !isCatalogOutdated()) {
-            return Result.success(Unit) // catalogue récent : on n'appelle pas SteamSpy (limite d'appels)
+            return Result.success(Unit)
         }
 
         try {
-            downloadPage(0) // la première page (jeux 1 à 1 000) suffit pour commencer à jouer
+            downloadPage(0)
             playerDao.setLastCatalogSync(clock.millis())
         } catch (e: IOException) {
-            return failureOnlyIfNoCatalog(catalogIsEmpty, e) // pas de réseau, délai dépassé…
+            return failureOnlyIfNoCatalog(catalogIsEmpty, e)
         } catch (e: HttpException) {
-            return failureOnlyIfNoCatalog(catalogIsEmpty, e) // le serveur a répondu une erreur (500, 429…)
+            return failureOnlyIfNoCatalog(catalogIsEmpty, e)
         } catch (e: SerializationException) {
-            return failureOnlyIfNoCatalog(catalogIsEmpty, e) // le format du JSON a changé
+            return failureOnlyIfNoCatalog(catalogIsEmpty, e)
         }
         return Result.success(Unit)
     }
@@ -52,17 +47,16 @@ class CatalogRepositoryImpl @Inject constructor(
     override suspend fun downloadMissingPages() {
         for (page in 1 until CardRules.CATALOG_PAGES) {
             if (isPageDownloaded(page)) {
-                continue // déjà en base : rien à faire pour cette page
+                continue
             }
 
-            // SteamSpy n'accepte qu'un appel « all » par minute : on attend avant chaque page.
             delay(STEAMSPY_DELAY_MS)
             try {
                 downloadPage(page)
             } catch (e: IOException) {
-                return // pas de réseau : on s'arrête, les pages manquantes seront demandées au prochain lancement
+                return
             } catch (e: HttpException) {
-                return // erreur du serveur (ex. 429 si on a appelé trop vite)
+                return
             } catch (e: SerializationException) {
                 return
             }
@@ -74,7 +68,6 @@ class CatalogRepositoryImpl @Inject constructor(
     }
 
     override fun observeNbGamesByRarity(): Flow<Map<Rarity, Int>> {
-        // map : à chaque changement du catalogue, on range les lignes dans une Map rareté → nombre.
         return gameDao.observeNbGamesByRarity().map { rows ->
             val nbGamesByRarity = HashMap<Rarity, Int>()
             for (row in rows) {
@@ -85,7 +78,6 @@ class CatalogRepositoryImpl @Inject constructor(
     }
 
     override fun observeGame(appId: Int): Flow<GameCard?> {
-        // map : à chaque changement de la ligne en base, on la convertit en GameCard (ou null si absente).
         return gameDao.observeGame(appId).map { gameEntity ->
             if (gameEntity == null) {
                 null
@@ -100,31 +92,22 @@ class CatalogRepositoryImpl @Inject constructor(
     }
 
     private suspend fun isCatalogOutdated(): Boolean {
-        val player = playerDao.getPlayer()
-        var lastSync = 0L
-        if (player != null) {
-            lastSync = player.lastCatalogSync
+        var lastSync = playerDao.getLastCatalogSync()
+        if (lastSync == null) {
+            lastSync = 0L
         }
         return clock.millis() - lastSync > CATALOG_MAX_AGE_MS
     }
 
-    /** true si au moins un jeu de cette page est déjà en base (page 1 = rangs 1 001 à 2 000). */
     private suspend fun isPageDownloaded(page: Int): Boolean {
         val firstRankOfPage = page * CardRules.GAMES_PER_PAGE
         val nbGames = gameDao.countGamesBetweenRanks(firstRankOfPage, firstRankOfPage + CardRules.GAMES_PER_PAGE)
         return nbGames > 0
     }
 
-    /**
-     * Télécharge une page de 1 000 jeux et l'enregistre.
-     * Limites :
-     * - seule la page 0 est retéléchargée chaque jour ; les autres gardent le classement du jour où elles ont été téléchargées ;
-     * - un jeu sorti du classement reste dans la table (et tirable) avec son ancien rang.
-     */
     private suspend fun downloadPage(page: Int) {
         val topGames = steamSpyApi.getTopGames(page)
 
-        // L'ordre du JSON est le classement : le 1er jeu de la page 0 a le rang 1, celui de la page 1 le rang 1 001.
         val freshGames = ArrayList<GameEntity>()
         var rank = page * CardRules.GAMES_PER_PAGE + 1
         for (gameDto in topGames.values) {
@@ -135,12 +118,7 @@ class CatalogRepositoryImpl @Inject constructor(
         gameDao.upsertGames(keepKnownStoreDetails(freshGames))
     }
 
-    /**
-     * SteamSpy ne fournit ni description ni image : sans cette étape, l'upsert effacerait
-     * celles déjà récupérées sur le Store pour les cartes que le joueur possède.
-     */
     private suspend fun keepKnownStoreDetails(freshGames: List<GameEntity>): List<GameEntity> {
-        // Les jeux déjà en base, rangés par appId pour les retrouver vite.
         val knownGamesById = HashMap<Int, GameEntity>()
         for (knownGame in gameDao.getAllGames()) {
             knownGamesById[knownGame.appId] = knownGame
@@ -171,10 +149,8 @@ class CatalogRepositoryImpl @Inject constructor(
     }
 
     companion object {
-        /** Les données SteamSpy ne changent qu'une fois par jour : inutile de les redemander avant. */
-        const val CATALOG_MAX_AGE_MS = 24 * 60 * 60 * 1000L // 24 heures
+        const val CATALOG_MAX_AGE_MS = 24 * 60 * 60 * 1000L
 
-        /** SteamSpy limite `request=all` à 1 appel par minute : 61 s pour garder une petite marge. */
         const val STEAMSPY_DELAY_MS = 61 * 1000L
     }
 }

@@ -76,10 +76,6 @@ fun AlbumRoute(
     )
 }
 
-/**
- * Album sans état. Tout l'écran est une seule grille qui défile : l'en-tête (titre, tri, recherche,
- * progression, filtres) est son premier élément, sur toute la largeur (GridItemSpan), puis viennent les cartes.
- */
 @Composable
 fun AlbumScreen(
     uiState: AlbumUiState,
@@ -97,10 +93,9 @@ fun AlbumScreen(
         return
     }
 
-    // visibleCards filtre et trie à chaque lecture : on le calcule une seule fois ici.
     val visibleCards = uiState.visibleCards
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 160.dp), // 2 colonnes en portrait, plus en paysage
+        columns = GridCells.Adaptive(minSize = 160.dp),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -121,7 +116,6 @@ fun AlbumScreen(
                 )
             }
         }
-        // key : Compose reconnaît chaque carte d'une recomposition à l'autre (un jeu = une case dans l'album).
         items(visibleCards, key = { it.card.appId }) { ownedCard ->
             Box(modifier = Modifier.padding(6.dp)) {
                 GameCardView(
@@ -141,7 +135,6 @@ fun AlbumScreen(
     }
 }
 
-/** Le titre et le bouton de tri, la recherche, la fiche de progression et les filtres. */
 @Composable
 private fun AlbumHeader(
     uiState: AlbumUiState,
@@ -167,7 +160,6 @@ private fun AlbumHeader(
     }
 }
 
-/** Barre de recherche arrondie, avec une croix pour l'effacer. */
 @Composable
 private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
     OutlinedTextField(
@@ -193,7 +185,6 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
     )
 }
 
-/** « Collection 420 / 5000 », la barre de progression, puis le compte de chaque rareté. */
 @Composable
 private fun CollectionProgress(uiState: AlbumUiState) {
     val nbOwned = uiState.allCards.size
@@ -220,7 +211,6 @@ private fun CollectionProgress(uiState: AlbumUiState) {
                 .fillMaxWidth()
                 .height(8.dp),
         )
-        // De la plus rare à la plus courante : Légendaire, Épique, Rare, Commune.
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             for (rarity in Rarity.entries.reversed()) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -244,7 +234,6 @@ private fun CollectionProgress(uiState: AlbumUiState) {
     }
 }
 
-/** Part de la collection obtenue, entre 0 et 1 (0 si le catalogue est vide, pour ne pas diviser par 0). */
 private fun fractionOf(nbOwned: Int, nbTotal: Int): Float {
     if (nbTotal == 0) {
         return 0f
@@ -252,12 +241,9 @@ private fun fractionOf(nbOwned: Int, nbTotal: Int): Float {
     return nbOwned.toFloat() / nbTotal
 }
 
-/** Petit bouton « (icône) Popularité » qui ouvre un menu avec les 4 ordres possibles. */
 @Composable
 private fun SortMenu(sortOrder: AlbumSort, onSortOrderSelected: (AlbumSort) -> Unit) {
-    // État purement visuel (menu ouvert ou fermé) : il reste dans l'écran.
     var isMenuOpen by remember { mutableStateOf(false) }
-    // Box : le menu s'ouvre juste sous le bouton.
     Box {
         OutlinedButton(onClick = { isMenuOpen = true }) {
             Icon(
@@ -296,7 +282,6 @@ private fun sortLabelRes(sortOrder: AlbumSort): Int {
     return R.string.album_sort_popularity
 }
 
-/** Rangée de filtres : « Toutes » puis une puce par rareté. Défile horizontalement si l'écran est étroit. */
 @Composable
 private fun RarityFilters(selectedRarity: Rarity?, onRarityFilterSelected: (Rarity?) -> Unit) {
     Row(
@@ -308,7 +293,7 @@ private fun RarityFilters(selectedRarity: Rarity?, onRarityFilterSelected: (Rari
             onClick = { onRarityFilterSelected(null) },
             label = { Text(stringResource(R.string.album_filter_all)) },
         )
-        for (rarity in Rarity.entries.reversed()) { // de Légendaire à Commune
+        for (rarity in Rarity.entries.reversed()) {
             FilterChip(
                 selected = selectedRarity == rarity,
                 onClick = { onRarityFilterSelected(rarity) },
@@ -318,7 +303,6 @@ private fun RarityFilters(selectedRarity: Rarity?, onRarityFilterSelected: (Rari
     }
 }
 
-/** Pastille « x2 » sur les cartes possédées en plusieurs exemplaires. */
 @Composable
 private fun DuplicateBadge(quantity: Int, modifier: Modifier = Modifier) {
     Surface(

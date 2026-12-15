@@ -3,7 +3,6 @@ package com.steamcards.data.repository
 import com.steamcards.data.local.dao.GameDao
 import com.steamcards.data.local.dao.PlayerDao
 import com.steamcards.data.local.entity.GameEntity
-import com.steamcards.data.local.entity.PlayerEntity
 import com.steamcards.data.remote.SteamSpyApi
 import com.steamcards.data.remote.dto.SteamSpyGameDto
 import kotlinx.coroutines.test.runTest
@@ -23,17 +22,11 @@ import java.time.Instant
 import java.time.ZoneOffset
 import java.util.concurrent.TimeUnit
 
-/**
- * Mockito remplace l'API et les DAO par des objets simulés :
- * on choisit ce qu'ils renvoient (whenever) et on vérifie ce qui a été appelé (verify).
- */
 class CatalogRepositoryImplTest {
-
     private val now = Instant.parse("2026-11-30T12:00:00Z")
     private val fixedClock = Clock.fixed(now, ZoneOffset.UTC)
 
     private val steamSpyApi = mock<SteamSpyApi>()
-    // Par défaut, aucun jeu connu. Sans ça, Mockito renverrait null pour cette fonction suspend.
     private val gameDao = mock<GameDao> {
         on { getAllGames() } doReturn emptyList()
     }
@@ -81,12 +74,11 @@ class CatalogRepositoryImplTest {
     fun networkError_withExistingCatalog_keepsOldCatalog() = runTest {
         givenCatalogSize(1000)
         givenLastSyncHoursAgo(25)
-        // thenAnswer : Mockito refuse thenThrow(IOException) sur une fonction Kotlin (exception « vérifiée »).
         whenever(steamSpyApi.getTopGames(0)).thenAnswer { throw IOException("Pas de réseau") }
 
         val result = repository.syncCatalogIfNeeded()
 
-        assertTrue(result.isSuccess) // le jeu continue avec l'ancien catalogue
+        assertTrue(result.isSuccess)
         verify(gameDao, never()).upsertGames(any())
     }
 
@@ -98,7 +90,7 @@ class CatalogRepositoryImplTest {
 
         val result = repository.syncCatalogIfNeeded()
 
-        assertTrue(result.isFailure) // l'écran devra afficher l'erreur et « Réessayer »
+        assertTrue(result.isFailure)
     }
 
     @Test
@@ -122,12 +114,11 @@ class CatalogRepositoryImplTest {
 
     @Test
     fun missingPage_isDownloadedWithRanksAfterThePreviousPages() = runTest {
-        // Toutes les pages sont déjà en base, sauf la page 1 (rangs 1 001 à 2 000).
         whenever(gameDao.countGamesBetweenRanks(any(), any())).thenReturn(1000)
         whenever(gameDao.countGamesBetweenRanks(1000, 2000)).thenReturn(0)
         whenever(steamSpyApi.getTopGames(1)).thenReturn(steamSpyResponse(111, 222))
 
-        repository.downloadMissingPages() // runTest saute l'attente de 61 s
+        repository.downloadMissingPages()
 
         verify(steamSpyApi).getTopGames(1)
         verify(steamSpyApi, never()).getTopGames(2)
@@ -137,33 +128,28 @@ class CatalogRepositoryImplTest {
 
     @Test
     fun missingPages_networkError_stopsWithoutCrashing() = runTest {
-        whenever(gameDao.countGamesBetweenRanks(any(), any())).thenReturn(0) // aucune page suivante en base
+        whenever(gameDao.countGamesBetweenRanks(any(), any())).thenReturn(0)
         whenever(steamSpyApi.getTopGames(any())).thenAnswer { throw IOException("Pas de réseau") }
 
         repository.downloadMissingPages()
 
-        verify(steamSpyApi).getTopGames(1) // essaie la page 1…
-        verify(steamSpyApi, never()).getTopGames(2) // …puis s'arrête
+        verify(steamSpyApi).getTopGames(1)
+        verify(steamSpyApi, never()).getTopGames(2)
         verify(gameDao, never()).upsertGames(any())
     }
-
-    // --- Outils pour préparer les tests ---
 
     private suspend fun givenCatalogSize(size: Int) {
         whenever(gameDao.countGames()).thenReturn(size)
     }
 
-    /** null = le catalogue n'a jamais été synchronisé. */
     private suspend fun givenLastSyncHoursAgo(hours: Long?) {
         val lastSync = if (hours == null) 0L else now.toEpochMilli() - TimeUnit.HOURS.toMillis(hours)
-        whenever(playerDao.getPlayer())
-            .thenReturn(PlayerEntity(coins = 100, freePackPeriod = 0, nbFreePacksTaken = 0, lastCatalogSync = lastSync))
+        whenever(playerDao.getLastCatalogSync()).thenReturn(lastSync)
     }
 
     private fun steamSpyResponse(vararg appIds: Int): Map<String, SteamSpyGameDto> =
         appIds.associate { appId -> appId.toString() to SteamSpyGameDto(appid = appId, name = "Jeu $appId") }
 
-    /** Récupère la liste passée à gameDao.upsertGames(...). */
     private suspend fun captureSavedGames(): List<GameEntity> {
         val captor = argumentCaptor<List<GameEntity>>()
         verify(gameDao).upsertGames(captor.capture())

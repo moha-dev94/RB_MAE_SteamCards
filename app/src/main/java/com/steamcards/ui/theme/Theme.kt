@@ -16,8 +16,6 @@ private val LightColors = lightColorScheme(
     onBackground = InkBlack,
     surface = CardOffWhite,
     onSurface = InkBlack,
-    // Les « surfaceContainer » colorent la barre de navigation, les boîtes de dialogue, les menus…
-    // Sans elles, Material 3 garde ses teintes violettes par défaut.
     surfaceContainerLowest = CardOffWhite,
     surfaceContainerLow = CardOffWhite,
     surfaceContainer = CardOffWhite,
@@ -45,10 +43,6 @@ private val DarkColors = darkColorScheme(
     onSurfaceVariant = PencilTextLight,
 )
 
-/**
- * Thème de toute l'application. Il suit le réglage clair/sombre du téléphone
- * (isSystemInDarkTheme), sans les couleurs dynamiques d'Android 12 : on garde notre identité visuelle.
- */
 @Composable
 fun SteamCardsTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),

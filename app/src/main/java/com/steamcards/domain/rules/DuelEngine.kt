@@ -6,20 +6,13 @@ import com.steamcards.domain.model.GameCard
 import com.steamcards.domain.model.Question
 import kotlin.random.Random
 
-/**
- * Les règles du duel contre l'ordinateur. Kotlin pur et sans état :
- * chaque fonction reçoit l'état actuel et renvoie le nouvel état, ce qui rend les tests très simples.
- */
 object DuelEngine {
-
     const val TEAM_SIZE = 3
     const val NB_QUESTIONS = 5
     const val WIN_REWARD = 150
     const val DRAW_OR_LOSS_REWARD = 50
 
-    /** L'ordinateur reçoit 3 jeux différents, tirés au hasard dans le catalogue. */
     fun drawComputerTeam(catalog: List<GameCard>, random: Random = Random.Default): List<GameCard> {
-        // On retire chaque jeu tiré de la liste : il ne peut donc pas sortir deux fois.
         val remainingGames = ArrayList<GameCard>(catalog)
         val team = ArrayList<GameCard>()
         while (team.size < TEAM_SIZE && remainingGames.isNotEmpty()) {
@@ -29,11 +22,6 @@ object DuelEngine {
         return team
     }
 
-    /**
-     * Joue une question :
-     * - bonne réponse : le joueur marque la puissance de la carte concernée, sinon 0 ;
-     * - l'ordinateur a une chance sur deux de marquer la puissance d'une de ses cartes, au hasard.
-     */
     fun playRound(
         state: DuelState,
         question: Question,
@@ -73,7 +61,6 @@ object DuelEngine {
         return DuelOutcome.DRAW
     }
 
-    /** Victoire : 150 pièces. Défaite ou égalité : 50 pièces, pour que le joueur puisse toujours progresser. */
     fun coinsFor(outcome: DuelOutcome): Int {
         if (outcome == DuelOutcome.WIN) {
             return WIN_REWARD

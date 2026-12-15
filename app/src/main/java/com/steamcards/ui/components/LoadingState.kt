@@ -16,7 +16,6 @@ import androidx.compose.ui.unit.dp
 import com.steamcards.R
 import com.steamcards.ui.theme.SteamCardsTheme
 
-/** État « en attente » commun à tous les écrans qui chargent depuis le réseau. */
 @Composable
 fun LoadingState(modifier: Modifier = Modifier) {
     Column(

@@ -23,31 +23,21 @@ import kotlinx.coroutines.launch
 import javax.inject.Inject
 import kotlin.random.Random
 
-/** Temps pendant lequel la bonne / mauvaise réponse reste affichée en vert / rouge. */
 private const val FEEDBACK_DURATION_MS = 1_200L
 
-/** Résultat affiché dans la boîte de dialogue de fin de duel. */
 data class DuelFinalResult(val outcome: DuelOutcome, val coinsEarned: Int)
 
 data class DuelUiState(
     val isLoading: Boolean = true,
-    /** true si les cartes de la route ne sont plus dans l'album (cas anormal). */
     val isTeamInvalid: Boolean = false,
     val question: Question? = null,
-    /** Numéro de la question affichée, de 1 à 5. */
     val questionNumber: Int = 0,
     val playerScore: Int = 0,
     val computerScore: Int = 0,
-    /** Réponse choisie pour la question en cours ; null tant que le joueur n'a pas répondu. */
     val chosenAnswer: String? = null,
-    /** Non null quand le duel est terminé : l'écran affiche alors la boîte de dialogue. */
     val finalResult: DuelFinalResult? = null,
 )
 
-/**
- * ViewModel du duel : enchaîne les 5 questions, applique les règles de DuelEngine,
- * puis enregistre le résultat et les pièces gagnées.
- */
 @HiltViewModel
 class DuelViewModel @Inject constructor(
     savedStateHandle: SavedStateHandle,
@@ -56,8 +46,6 @@ class DuelViewModel @Inject constructor(
     private val playerRepository: PlayerRepository,
     private val random: Random,
 ) : ViewModel() {
-
-    /** La route "duel/730,570,440" contient les 3 cartes choisies, séparées par des virgules. */
     private val teamAppIds: List<Int> = readTeamAppIds(savedStateHandle.get<String>(Routes.ARG_APP_IDS))
 
     private var teamCards: List<GameCard> = emptyList()
@@ -80,9 +68,8 @@ class DuelViewModel @Inject constructor(
         }
     }
 
-    /** Lit une seule fois l'album et le catalogue dans Room : le duel marche hors ligne. */
     private suspend fun loadCards() {
-        val ownedCards = collectionRepository.observeAlbum().first() // first() : la valeur actuelle, une seule fois
+        val ownedCards = collectionRepository.observeAlbum().first()
         val album = ArrayList<GameCard>()
         val team = ArrayList<GameCard>()
         for (ownedCard in ownedCards) {
@@ -96,7 +83,6 @@ class DuelViewModel @Inject constructor(
         catalog = catalogRepository.getCatalog()
     }
 
-    /** Bouton « Rejouer » : nouveau duel avec la même équipe, contre une nouvelle équipe de l'ordinateur. */
     fun onReplay() {
         startDuel()
     }
@@ -108,7 +94,7 @@ class DuelViewModel @Inject constructor(
             return
         }
         if (state.chosenAnswer != null) {
-            return // une seule réponse par question
+            return
         }
 
         duelState = DuelEngine.playRound(duelState, question, answer, computerTeam, random)
@@ -119,7 +105,7 @@ class DuelViewModel @Inject constructor(
         )
 
         viewModelScope.launch {
-            delay(FEEDBACK_DURATION_MS) // laisse le temps de voir le retour vert ou rouge
+            delay(FEEDBACK_DURATION_MS)
             if (DuelEngine.isFinished(duelState)) {
                 finishDuel()
             } else {
@@ -151,7 +137,6 @@ class DuelViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(finalResult = DuelFinalResult(outcome, coinsEarned))
     }
 
-    /** Lit "730,570,440" et renvoie [730, 570, 440]. Les morceaux qui ne sont pas des nombres sont ignorés. */
     private fun readTeamAppIds(route: String?): List<Int> {
         val appIds = ArrayList<Int>()
         if (route == null) {

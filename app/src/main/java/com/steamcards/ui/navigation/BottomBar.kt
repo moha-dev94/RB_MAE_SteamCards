@@ -17,7 +17,6 @@ import androidx.compose.ui.tooling.preview.PreviewLightDark
 import com.steamcards.R
 import com.steamcards.ui.theme.SteamCardsTheme
 
-/** Un onglet de la barre du bas : sa route, son texte et son icône. */
 private data class BottomTab(
     val route: String,
     @StringRes val labelRes: Int,
@@ -31,13 +30,8 @@ private val bottomTabs = listOf(
     BottomTab(Routes.DUEL_SETUP, R.string.tab_duel, Icons.Outlined.SportsEsports),
 )
 
-/** Routes où la barre du bas est visible (elle est masquée sur Détail et Duel). */
 val bottomTabRoutes: List<String> = bottomTabs.map { it.route }
 
-/**
- * Barre de navigation du bas. Composable sans état (stateless) : elle reçoit l'onglet courant
- * et prévient le parent d'un clic, c'est AppNavHost qui navigue réellement.
- */
 @Composable
 fun BottomBar(
     currentRoute: String?,
@@ -48,7 +42,6 @@ fun BottomBar(
             NavigationBarItem(
                 selected = currentRoute == tab.route,
                 onClick = { onTabSelected(tab.route) },
-                // Le texte sous l'icône sert déjà de description pour TalkBack.
                 icon = { Icon(tab.icon, contentDescription = null) },
                 label = { Text(stringResource(tab.labelRes)) },
             )

@@ -21,10 +21,6 @@ import androidx.compose.ui.unit.dp
 import com.steamcards.R
 import com.steamcards.ui.theme.SteamCardsTheme
 
-/**
- * État « erreur » : un message clair et un bouton « Réessayer ».
- * Le composable ne sait pas quoi réessayer : c'est l'écran parent qui fournit onRetry.
- */
 @Composable
 fun ErrorState(
     message: String,

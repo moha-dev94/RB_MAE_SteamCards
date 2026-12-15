@@ -16,26 +16,20 @@ import javax.inject.Inject
 data class LoginUiState(
     val username: String = "",
     val password: String = "",
-    /** Message d'erreur à afficher (texte de strings.xml) ; null = pas d'erreur. */
     @StringRes val errorRes: Int? = null,
-    /** true pendant la vérification : le bouton est grisé. */
     val isSubmitting: Boolean = false,
-    /** Passe à true quand la connexion a réussi : l'écran ouvre alors l'application. */
     val isLoggedIn: Boolean = false,
 )
 
-/** ViewModel de la page de connexion : un nom nouveau crée le compte, un nom connu demande le bon mot de passe. */
 @HiltViewModel
 class LoginViewModel @Inject constructor(
     private val accountRepository: AccountRepository,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onUsernameChanged(username: String) {
-        // Au-delà de 20 caractères, le champ n'accepte plus de lettres.
-        if (username.length > AccountRules.USERNAME_MAX_LENGTH) {
+        if (AccountRules.lengthOf(username) > AccountRules.USERNAME_MAX_LENGTH) {
             return
         }
         _uiState.value = _uiState.value.copy(username = username, errorRes = null)
@@ -45,11 +39,10 @@ class LoginViewModel @Inject constructor(
         _uiState.value = _uiState.value.copy(password = password, errorRes = null)
     }
 
-    /** Bouton « Se connecter ». */
     fun onSubmit() {
         val state = _uiState.value
         if (state.isSubmitting) {
-            return // évite un double clic
+            return
         }
         val username = state.username.trim()
         if (!AccountRules.isValidUsername(username)) {

@@ -31,24 +31,24 @@ import java.time.ZoneOffset
 import kotlin.random.Random
 
 class CollectionRepositoryImplTest {
-
     private val steamStoreApi = mock<SteamStoreApi>()
     private val gameDao = mock<GameDao>()
     private val ownedCardDao = mock<OwnedCardDao>()
     private val playerDao = mock<PlayerDao> {
-        on { spendCoins(any()) } doReturn 1 // par défaut, le paiement est accepté
-        on { takeFreePack(any(), any()) } doReturn 1
+        on { spendCoins(any(), any()) } doReturn 1
+        on { takeFreePack(any(), any(), any()) } doReturn 1
     }
 
-    /** Faux runner : exécute le bloc tel quel (pas de vraie base, donc pas de vraie transaction). */
     private val transactionRunner = object : TransactionRunner {
         override suspend fun runInTransaction(block: suspend () -> Unit) = block()
     }
 
+    private val currentAccount = CurrentAccount().apply { username = "rafael" }
+
     private val fixedClock = Clock.fixed(Instant.parse("2026-11-30T12:00:00Z"), ZoneOffset.UTC)
 
     private fun repository() = CollectionRepositoryImpl(
-        steamStoreApi, gameDao, ownedCardDao, playerDao, transactionRunner, fixedClock, Random(seed = 1),
+        steamStoreApi, gameDao, ownedCardDao, playerDao, transactionRunner, currentAccount, fixedClock, Random(seed = 1),
     )
 
     @Test
@@ -59,8 +59,8 @@ class CollectionRepositoryImplTest {
         val result = repository().openPack(PackPayment.COINS)
 
         assertTrue(result.isFailure)
-        verify(playerDao, never()).spendCoins(any())
-        verify(ownedCardDao, never()).addCard(any(), any())
+        verify(playerDao, never()).spendCoins(any(), any())
+        verify(ownedCardDao, never()).addCard(any(), any(), any())
     }
 
     @Test
@@ -71,7 +71,7 @@ class CollectionRepositoryImplTest {
         val result = repository().openPack(PackPayment.FREE)
 
         assertTrue(result.exceptionOrNull() is CardsUnavailableException)
-        verify(playerDao, never()).takeFreePack(any(), any())
+        verify(playerDao, never()).takeFreePack(any(), any(), any())
     }
 
     @Test
@@ -82,8 +82,8 @@ class CollectionRepositoryImplTest {
         val result = repository().openPack(PackPayment.COINS)
 
         assertEquals(5, result.getOrNull()?.size)
-        verify(playerDao).spendCoins(100)
-        verify(ownedCardDao, times(5)).addCard(any(), any())
+        verify(playerDao).spendCoins("rafael", 100)
+        verify(ownedCardDao, times(5)).addCard(any(), any(), any())
     }
 
     @Test
@@ -94,20 +94,19 @@ class CollectionRepositoryImplTest {
         val result = repository().openPack(PackPayment.BIG)
 
         assertEquals(10, result.getOrNull()?.size)
-        verify(playerDao).spendCoins(CardRules.BIG_PACK_PRICE)
-        verify(ownedCardDao, times(10)).addCard(any(), any())
+        verify(playerDao).spendCoins("rafael", CardRules.BIG_PACK_PRICE)
+        verify(ownedCardDao, times(10)).addCard(any(), any(), any())
     }
 
     @Test
     fun duplicate_isAddedTwiceSoQuantityGrows() = runTest {
-        givenCatalog(730) // un seul jeu : 5 fois le même
+        givenCatalog(730)
         givenStoreDetails(730)
 
         repository().openPack(PackPayment.COINS)
 
-        // Le DAO reçoit 5 fois le même jeu : addCard passe la quantité de 1 à 5 (testé dans SteamCardsDatabaseTest).
-        verify(ownedCardDao, times(5)).addCard(730, fixedClock.millis())
-        verify(steamStoreApi, times(1)).getAppDetails(730) // une seule fiche demandée pour les 5 exemplaires
+        verify(ownedCardDao, times(5)).addCard("rafael", 730, fixedClock.millis())
+        verify(steamStoreApi, times(1)).getAppDetails(730)
     }
 
     @Test
@@ -117,20 +116,20 @@ class CollectionRepositoryImplTest {
 
         repository().openPack(PackPayment.FREE)
 
-        verify(playerDao).takeFreePack(CardRules.freePackPeriodAt(fixedClock.millis()), CardRules.FREE_PACKS_PER_PERIOD)
-        verify(playerDao, never()).spendCoins(any())
+        verify(playerDao).takeFreePack("rafael", CardRules.freePackPeriodAt(fixedClock.millis()), CardRules.FREE_PACKS_PER_PERIOD)
+        verify(playerDao, never()).spendCoins(any(), any())
     }
 
     @Test
     fun refusedPayment_addsNoCard() = runTest {
         givenCatalog(730)
         givenStoreDetails(730)
-        whenever(playerDao.spendCoins(any())).thenReturn(0) // pas assez de pièces
+        whenever(playerDao.spendCoins(any(), any())).thenReturn(0)
 
         val result = repository().openPack(PackPayment.COINS)
 
         assertTrue(result.exceptionOrNull() is PaymentRefusedException)
-        verify(ownedCardDao, never()).addCard(any(), any())
+        verify(ownedCardDao, never()).addCard(any(), any(), any())
         verify(gameDao, never()).updateStoreDetails(any(), any(), any())
     }
 
@@ -149,25 +148,23 @@ class CollectionRepositoryImplTest {
 
     @Test
     fun sellDuplicate_removesOneCopyAndCreditsTheRarityPrice() = runTest {
-        whenever(ownedCardDao.removeOneDuplicate(730)).thenReturn(1)
+        whenever(ownedCardDao.removeOneDuplicate("rafael", 730)).thenReturn(1)
 
         val isSold = repository().sellDuplicate(sampleCard(appId = 730, rarity = Rarity.EPIC))
 
         assertTrue(isSold)
-        verify(playerDao).addCoins(CardRules.SELL_PRICE_EPIC)
+        verify(playerDao).addCoins("rafael", CardRules.SELL_PRICE_EPIC)
     }
 
     @Test
     fun lastCopy_isNotSoldAndNoCoinIsCredited() = runTest {
-        whenever(ownedCardDao.removeOneDuplicate(730)).thenReturn(0) // la requête refuse : 1 seul exemplaire
+        whenever(ownedCardDao.removeOneDuplicate("rafael", 730)).thenReturn(0)
 
         val isSold = repository().sellDuplicate(sampleCard(appId = 730, rarity = Rarity.EPIC))
 
         assertFalse(isSold)
-        verify(playerDao, never()).addCoins(any())
+        verify(playerDao, never()).addCoins(any(), any())
     }
-
-    // --- Outils ---
 
     private suspend fun givenCatalog(vararg appIds: Int) {
         whenever(gameDao.getAllGames()).thenReturn(

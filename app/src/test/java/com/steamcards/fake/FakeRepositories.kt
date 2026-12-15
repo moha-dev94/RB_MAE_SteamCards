@@ -19,13 +19,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import java.io.IOException
 
-/*
- * Faux repositories écrits à la main pour tester les ViewModels :
- * les données vivent en mémoire, et le test les modifie directement.
- * Plus lisible qu'un mock : on voit exactement ce que fait chaque fonction.
- */
-
-/** Faux comptes en mémoire : nom → mot de passe (en clair, c'est un test). */
 class FakeAccountRepository : AccountRepository {
     val accounts = mutableMapOf<String, String>()
 
@@ -45,7 +38,6 @@ class FakePlayerRepository : PlayerRepository {
     )
     val duelRecord = MutableStateFlow(DuelRecord(wins = 0, losses = 0))
 
-    /** Les résultats enregistrés, pour que le test vérifie ce que le ViewModel a sauvegardé. */
     val savedDuels = mutableListOf<Pair<DuelState, DuelOutcome>>()
 
     override fun observePlayer(): Flow<Player> = player
@@ -58,11 +50,9 @@ class FakePlayerRepository : PlayerRepository {
 }
 
 class FakeCatalogRepository : CatalogRepository {
-    /** Ce que renverra le prochain appel ; le test le change pour simuler une panne réseau. */
     var nextResult: Result<Unit> = Result.success(Unit)
     var syncCallCount = 0
 
-    /** Les jeux connus du faux catalogue, par appId. */
     val games = MutableStateFlow<Map<Int, GameCard>>(emptyMap())
 
     override suspend fun syncCatalogIfNeeded(): Result<Unit> {
@@ -76,12 +66,10 @@ class FakeCatalogRepository : CatalogRepository {
         downloadMissingPagesCallCount++
     }
 
-    /** Nombre de jeux du faux catalogue ; le test le change pour simuler l'arrivée de nouvelles pages. */
     val nbGames = MutableStateFlow(0)
 
     override fun observeNbGames(): Flow<Int> = nbGames
 
-    /** Nombre de jeux par rareté du faux catalogue. */
     val nbGamesByRarity = MutableStateFlow<Map<Rarity, Int>>(emptyMap())
 
     override fun observeNbGamesByRarity(): Flow<Map<Rarity, Int>> = nbGamesByRarity
@@ -91,7 +79,6 @@ class FakeCatalogRepository : CatalogRepository {
     override suspend fun getCatalog(): List<GameCard> = games.value.values.toList()
 }
 
-/** Simule l'ouverture de paquet en appliquant les mêmes règles de paiement que la vraie base. */
 class FakeCollectionRepository(
     private val playerRepository: FakePlayerRepository,
 ) : CollectionRepository {
@@ -106,7 +93,6 @@ class FakeCollectionRepository(
     override fun observeQuantity(appId: Int): Flow<Int> =
         album.map { cards -> cards.firstOrNull { it.card.appId == appId }?.quantity ?: 0 }
 
-    /** Mêmes règles que la vraie base : il faut au moins 2 exemplaires, et les pièces sont créditées. */
     override suspend fun sellDuplicate(card: GameCard): Boolean {
         val ownedCard = album.value.firstOrNull { it.card.appId == card.appId }
         if (ownedCard == null || ownedCard.quantity < 2) return false

@@ -21,10 +21,6 @@ import com.steamcards.domain.model.Rarity
 import com.steamcards.ui.theme.SteamCardsTheme
 import com.steamcards.ui.theme.rarityColor
 
-/**
- * Tampon encré qui indique la rareté, comme sur une fiche de bibliothèque :
- * un cadre et un texte de la couleur de la rareté, légèrement penchés.
- */
 @Composable
 fun RarityStamp(rarity: Rarity, modifier: Modifier = Modifier) {
     val inkColor = rarityColor(rarity)
@@ -33,17 +29,15 @@ fun RarityStamp(rarity: Rarity, modifier: Modifier = Modifier) {
         color = inkColor,
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.Bold,
-        softWrap = false, // « LÉGENDAIRE » ne doit jamais passer sur deux lignes
+        softWrap = false,
         modifier = modifier
             .rotate(-8f)
-            // Fond « papier » : le tampon reste lisible même posé sur l'image du jeu.
             .background(MaterialTheme.colorScheme.surface, RoundedCornerShape(4.dp))
             .border(width = 1.5.dp, color = inkColor, shape = RoundedCornerShape(4.dp))
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
 
-/** Nom d'une rareté (dans strings.xml, en français) : sert au tampon et aux filtres de l'album. */
 @StringRes
 fun rarityLabelRes(rarity: Rarity): Int = when (rarity) {
     Rarity.COMMON -> R.string.rarity_common

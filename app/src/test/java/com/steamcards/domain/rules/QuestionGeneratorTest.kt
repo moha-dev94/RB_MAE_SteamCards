@@ -8,7 +8,6 @@ import org.junit.Test
 import kotlin.random.Random
 
 class QuestionGeneratorTest {
-
     private val stardew = sampleCard(appId = 1, name = "Stardew Valley").copy(
         shortDescription = "Vous héritez de la ferme de votre grand-père dans Stardew Valley.",
     )
@@ -24,7 +23,7 @@ class QuestionGeneratorTest {
             assertEquals(4, question.choices.size)
             assertEquals(4, question.choices.distinct().size)
             assertEquals(1, question.choices.count { it == question.correctAnswer })
-            assertTrue(question.card in team) // la question porte toujours sur une carte de l'équipe
+            assertTrue(question.card in team)
         }
     }
 
@@ -33,14 +32,13 @@ class QuestionGeneratorTest {
         val question = QuestionGenerator.generate(team, album, catalog, Random(1))
 
         val albumNames = album.map { it.name }
-        assertTrue(question.choices.all { it in albumNames }) // l'album a assez de jeux : aucun leurre du catalogue
+        assertTrue(question.choices.all { it in albumNames })
     }
 
     @Test
     fun smallAlbum_isCompletedWithCatalogGames() {
         val question = QuestionGenerator.generate(team, album = team, catalog = catalog, random = Random(3))
 
-        // 3 cartes dans l'album = la bonne réponse + seulement 2 leurres : le 3e vient du catalogue.
         assertEquals(4, question.choices.distinct().size)
         assertEquals(1, question.choices.count { it.startsWith("Catalogue") })
     }
@@ -65,7 +63,6 @@ class QuestionGeneratorTest {
 
     @Test
     fun shortenedNameInDescription_isHiddenWordByWord() {
-        // Cas réel trouvé en testant sur l'émulateur : le Store n'écrit pas le nom complet.
         val masked = QuestionGenerator.maskGameName(
             description = "Votre marsupial préféré, Crash Bandicoot™, est de retour dans la compilation N. Sane Trilogy !",
             gameName = "Crash Bandicoot N. Sane Trilogy",

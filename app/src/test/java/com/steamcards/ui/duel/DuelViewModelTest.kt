@@ -22,9 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 import kotlin.random.Random
 
-@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle() est marqué « expérimental »
+@OptIn(ExperimentalCoroutinesApi::class)
 class DuelViewModelTest {
-
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -46,17 +45,16 @@ class DuelViewModelTest {
             collectionRepository = collectionRepository,
             catalogRepository = catalogRepository,
             playerRepository = playerRepository,
-            random = Random(seed = 2026), // hasard fixe : le duel se déroule toujours pareil
+            random = Random(seed = 2026),
         )
     }
 
-    /** Répond à la question affichée puis laisse passer l'affichage vert/rouge. Renvoie les points en jeu. */
     private fun TestScope.answer(viewModel: DuelViewModel, correctly: Boolean): Int {
         val question = checkNotNull(viewModel.uiState.value.question)
         val answer = if (correctly) question.correctAnswer else question.choices.first { it != question.correctAnswer }
         viewModel.onAnswer(answer)
-        assertEquals(answer, viewModel.uiState.value.chosenAnswer) // retour immédiat
-        advanceUntilIdle() // avance le temps virtuel : le delay() passe instantanément
+        assertEquals(answer, viewModel.uiState.value.chosenAnswer)
+        advanceUntilIdle()
         return if (correctly) question.card.power else 0
     }
 
@@ -73,10 +71,10 @@ class DuelViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(expectedPlayerScore, state.playerScore)
-        val result = checkNotNull(state.finalResult) // le duel doit être terminé
+        val result = checkNotNull(state.finalResult)
         assertEquals(DuelEngine.coinsFor(result.outcome), result.coinsEarned)
         assertEquals(1, playerRepository.savedDuels.size)
-        assertEquals(CardRules.STARTING_COINS + result.coinsEarned, playerRepository.player.value.coins) // pièces créditées
+        assertEquals(CardRules.STARTING_COINS + result.coinsEarned, playerRepository.player.value.coins)
     }
 
     @Test
@@ -88,7 +86,6 @@ class DuelViewModelTest {
 
         val state = viewModel.uiState.value
         assertEquals(0, state.playerScore)
-        // 0 point pour le joueur : défaite si l'ordinateur a marqué, égalité sinon. Dans les deux cas : 30 pièces.
         val expectedOutcome = if (state.computerScore > 0) DuelOutcome.LOSS else DuelOutcome.DRAW
         assertEquals(DuelFinalResult(expectedOutcome, coinsEarned = DuelEngine.DRAW_OR_LOSS_REWARD), state.finalResult)
     }

@@ -64,11 +64,6 @@ fun DuelSetupRoute(
     )
 }
 
-/**
- * Préparation du duel sans état. Tout l'écran est une seule grille qui défile :
- * le titre et la fiche « Ton équipe » sont ses premiers éléments, sur toute la largeur (GridItemSpan),
- * puis viennent les cartes de l'album, 2 par ligne.
- */
 @Composable
 fun DuelSetupScreen(
     uiState: DuelSetupUiState,
@@ -91,7 +86,7 @@ fun DuelSetupScreen(
     }
 
     LazyVerticalGrid(
-        columns = GridCells.Adaptive(minSize = 160.dp), // 2 colonnes en portrait, plus en paysage
+        columns = GridCells.Adaptive(minSize = 160.dp),
         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 16.dp),
     ) {
         item(span = { GridItemSpan(maxLineSpan) }) {
@@ -107,7 +102,6 @@ fun DuelSetupScreen(
     }
 }
 
-/** Le titre, la consigne, la fiche « Ton équipe » et le petit titre « TON ALBUM ». */
 @Composable
 private fun Header(uiState: DuelSetupUiState, onStartDuel: () -> Unit) {
     Column(
@@ -127,7 +121,6 @@ private fun Header(uiState: DuelSetupUiState, onStartDuel: () -> Unit) {
     }
 }
 
-/** « Ton équipe » : la puissance totale, 3 emplacements (pleins ou vides) et le bouton de lancement. */
 @Composable
 private fun TeamCard(uiState: DuelSetupUiState, onStartDuel: () -> Unit) {
     val selectedCards = uiState.selectedCards
@@ -161,7 +154,7 @@ private fun TeamCard(uiState: DuelSetupUiState, onStartDuel: () -> Unit) {
         }
         Button(
             onClick = onStartDuel,
-            enabled = uiState.canStartDuel, // actif seulement avec 3 cartes
+            enabled = uiState.canStartDuel,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(52.dp),
@@ -171,7 +164,6 @@ private fun TeamCard(uiState: DuelSetupUiState, onStartDuel: () -> Unit) {
     }
 }
 
-/** Un emplacement rempli : le nom du jeu et sa puissance, sur fond rouge. */
 @Composable
 private fun TeamSlot(card: GameCard, modifier: Modifier = Modifier) {
     Column(
@@ -200,7 +192,6 @@ private fun TeamSlot(card: GameCard, modifier: Modifier = Modifier) {
     }
 }
 
-/** Un emplacement encore vide : juste un contour. */
 @Composable
 private fun EmptySlot(modifier: Modifier = Modifier) {
     Box(
@@ -210,7 +201,6 @@ private fun EmptySlot(modifier: Modifier = Modifier) {
     )
 }
 
-/** Une carte de l'album : un toucher la choisit (contour rouge et coche), un second la retire. */
 @Composable
 private fun SelectableCard(card: GameCard, isSelected: Boolean, onCardToggled: (appId: Int) -> Unit) {
     var borderColor = Color.Transparent
@@ -220,7 +210,6 @@ private fun SelectableCard(card: GameCard, isSelected: Boolean, onCardToggled: (
     Box(
         modifier = Modifier
             .padding(6.dp)
-            // toggleable : comme une case à cocher, TalkBack annonce « coché / non coché ».
             .toggleable(value = isSelected, role = Role.Checkbox, onValueChange = { onCardToggled(card.appId) })
             .border(width = 3.dp, color = borderColor, shape = RoundedCornerShape(8.dp)),
     ) {
@@ -228,7 +217,7 @@ private fun SelectableCard(card: GameCard, isSelected: Boolean, onCardToggled: (
         if (isSelected) {
             Icon(
                 imageVector = Icons.Filled.CheckCircle,
-                contentDescription = null, // l'état coché est déjà annoncé par toggleable
+                contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
                 modifier = Modifier
                     .align(Alignment.TopStart)

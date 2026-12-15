@@ -14,9 +14,8 @@ import org.junit.Rule
 import org.junit.Test
 import java.io.IOException
 
-@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle() est marqué « expérimental »
+@OptIn(ExperimentalCoroutinesApi::class)
 class HomeViewModelTest {
-
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -29,7 +28,6 @@ class HomeViewModelTest {
     @Test
     fun startsLoadingThenReady() = runTest {
         val viewModel = createViewModel()
-        // Avec StandardTestDispatcher, la synchronisation n'a pas encore tourné : on voit l'état d'attente.
         assertEquals(CatalogStatus.LOADING, viewModel.uiState.value.catalogStatus)
 
         advanceUntilIdle()
@@ -57,12 +55,12 @@ class HomeViewModelTest {
         catalogRepository.nextResult = Result.failure(IOException("Pas de réseau"))
         val viewModel = createViewModel()
         advanceUntilIdle()
-        assertEquals(0, catalogRepository.downloadMissingPagesCallCount) // pas de première page : on n'essaie pas la suite
+        assertEquals(0, catalogRepository.downloadMissingPagesCallCount)
 
         catalogRepository.nextResult = Result.success(Unit)
         viewModel.onRetry()
         advanceUntilIdle()
-        viewModel.onRetry() // un 2e « Réessayer » ne relance pas un 2e téléchargement
+        viewModel.onRetry()
         advanceUntilIdle()
 
         assertEquals(1, catalogRepository.downloadMissingPagesCallCount)
@@ -75,7 +73,7 @@ class HomeViewModelTest {
         advanceUntilIdle()
         assertEquals(1000, viewModel.uiState.value.nbGames)
 
-        catalogRepository.nbGames.value = 2000 // une nouvelle page vient d'arriver
+        catalogRepository.nbGames.value = 2000
         advanceUntilIdle()
 
         assertEquals(2000, viewModel.uiState.value.nbGames)

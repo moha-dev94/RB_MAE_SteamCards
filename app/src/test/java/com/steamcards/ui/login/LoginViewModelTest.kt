@@ -13,9 +13,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle() est marqué « expérimental »
+@OptIn(ExperimentalCoroutinesApi::class)
 class LoginViewModelTest {
-
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -28,10 +27,25 @@ class LoginViewModelTest {
         viewModel.onSubmit()
         assertEquals(R.string.login_error_username, viewModel.uiState.value.errorRes)
 
-        viewModel.onUsernameChanged("rafael") // corriger le champ efface l'erreur
+        viewModel.onUsernameChanged("rafael")
         assertNull(viewModel.uiState.value.errorRes)
         viewModel.onSubmit()
         assertEquals(R.string.login_error_password, viewModel.uiState.value.errorRes)
+    }
+
+    @Test
+    fun shortPasswordOrSpaces_showAnError() = runTest {
+        val viewModel = LoginViewModel(accountRepository)
+        viewModel.onUsernameChanged("rafael")
+
+        viewModel.onPasswordChanged("ab")
+        viewModel.onSubmit()
+        assertEquals(R.string.login_error_password, viewModel.uiState.value.errorRes)
+
+        viewModel.onPasswordChanged("mot de passe")
+        viewModel.onSubmit()
+        assertEquals(R.string.login_error_password, viewModel.uiState.value.errorRes)
+        assertFalse(viewModel.uiState.value.isLoggedIn)
     }
 
     @Test
@@ -39,7 +53,7 @@ class LoginViewModelTest {
         val viewModel = LoginViewModel(accountRepository)
 
         viewModel.onUsernameChanged("a".repeat(20))
-        viewModel.onUsernameChanged("a".repeat(21)) // la 21e lettre est ignorée
+        viewModel.onUsernameChanged("a".repeat(21))
 
         assertEquals("a".repeat(20), viewModel.uiState.value.username)
     }
@@ -48,7 +62,7 @@ class LoginViewModelTest {
     fun newName_createsTheAccountAndLogsIn() = runTest {
         val viewModel = LoginViewModel(accountRepository)
 
-        viewModel.onUsernameChanged("  rafael ") // les espaces autour du nom sont retirés
+        viewModel.onUsernameChanged("  rafael ")
         viewModel.onPasswordChanged("secret")
         viewModel.onSubmit()
         advanceUntilIdle()

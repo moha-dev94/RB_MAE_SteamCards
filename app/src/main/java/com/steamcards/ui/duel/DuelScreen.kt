@@ -69,7 +69,6 @@ import com.steamcards.ui.theme.AnswerOchre
 import com.steamcards.ui.theme.AnswerRed
 import com.steamcards.ui.theme.SteamCardsTheme
 
-/** Triangle pointe en haut, dessiné à la taille de la boîte. */
 private val TriangleShape = GenericShape { size, _ ->
     moveTo(size.width / 2f, 0f)
     lineTo(size.width, size.height)
@@ -77,7 +76,6 @@ private val TriangleShape = GenericShape { size, _ ->
     close()
 }
 
-/** Losange : un carré posé sur sa pointe. */
 private val DiamondShape = GenericShape { size, _ ->
     moveTo(size.width / 2f, 0f)
     lineTo(size.width, size.height / 2f)
@@ -100,7 +98,6 @@ fun DuelRoute(
     )
 }
 
-/** Écran du duel sans état : la question en cours, ou l'écran de résultat une fois les 5 questions jouées. */
 @Composable
 fun DuelScreen(
     uiState: DuelUiState,
@@ -129,11 +126,6 @@ fun DuelScreen(
     }
 }
 
-/**
- * En haut : l'avancement, les scores, le bandeau de réponse et la question.
- * En bas : les 4 tuiles de réponse. Même technique que l'accueil pour pousser les tuiles en bas
- * tout en gardant le défilement sur les petits écrans.
- */
 @Composable
 private fun QuestionScreen(uiState: DuelUiState, question: Question, onAnswer: (String) -> Unit) {
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
@@ -163,7 +155,6 @@ private fun QuestionScreen(uiState: DuelUiState, question: Question, onAnswer: (
     }
 }
 
-/** « QUESTION 2 / 5 » et 5 barres, dont les 2 premières sont foncées. */
 @Composable
 private fun Progress(questionNumber: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -172,7 +163,6 @@ private fun Progress(questionNumber: Int) {
     }
 }
 
-/** Les deux scores côte à côte, en grand. */
 @Composable
 private fun ScoreBoard(playerScore: Int, computerScore: Int) {
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -206,7 +196,6 @@ private fun ScoreTile(label: String, labelColor: Color, score: Int, modifier: Mo
     }
 }
 
-/** Le bandeau qui apparaît après la réponse : vert « Bonne réponse ! +98 » ou rouge « Raté ! ». */
 @Composable
 private fun AnswerBanner(isCorrect: Boolean, points: Int) {
     var background = MaterialTheme.colorScheme.error
@@ -247,7 +236,6 @@ private fun AnswerBanner(isCorrect: Boolean, points: Int) {
     }
 }
 
-/** La question et la description du jeu (son nom est remplacé par « _____ »). */
 @Composable
 private fun QuestionCard(question: Question) {
     var description = question.maskedDescription
@@ -260,7 +248,6 @@ private fun QuestionCard(question: Question) {
     }
 }
 
-/** Les 4 réponses en grille 2 × 2, comme dans Kahoot : une couleur et une forme par réponse. */
 @Composable
 private fun AnswerTiles(
     question: Question,
@@ -269,7 +256,6 @@ private fun AnswerTiles(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        // 2 lignes de 2 tuiles : la ligne 0 contient les réponses 0 et 1, la ligne 1 les réponses 2 et 3.
         for (row in 0 until 2) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 for (column in 0 until 2) {
@@ -290,11 +276,6 @@ private fun AnswerTiles(
     }
 }
 
-/**
- * Une tuile de réponse. Avant la réponse : un gros bouton coloré.
- * Après : la bonne réponse reste allumée avec une coche, la réponse choisie (si elle est fausse) garde une croix,
- * les autres s'estompent.
- */
 @Composable
 private fun AnswerTile(
     text: String,
@@ -323,9 +304,8 @@ private fun AnswerTile(
     ) {
         Button(
             onClick = { onAnswer(text) },
-            enabled = !hasAnswered, // une seule réponse par question
+            enabled = !hasAnswered,
             shape = RoundedCornerShape(16.dp),
-            // Même couleur une fois désactivé : sinon Material griserait toutes les tuiles après la réponse.
             colors = ButtonDefaults.buttonColors(
                 containerColor = answerColor(index),
                 contentColor = Color.White,
@@ -364,7 +344,6 @@ private fun AnswerTile(
     }
 }
 
-/** Petit rond blanc avec une coche ou une croix, dans le coin de la tuile. */
 @Composable
 private fun ResultBadge(icon: ImageVector, color: Color, modifier: Modifier = Modifier) {
     Box(
@@ -378,7 +357,6 @@ private fun ResultBadge(icon: ImageVector, color: Color, modifier: Modifier = Mo
     }
 }
 
-/** Rouge, bleu, ocre, vert : la couleur de chaque tuile, dans l'ordre. */
 private fun answerColor(index: Int): Color {
     if (index == 0) {
         return AnswerRed
@@ -392,7 +370,6 @@ private fun answerColor(index: Int): Color {
     return AnswerGreen
 }
 
-/** Triangle, losange, cercle, carré : la forme de chaque tuile (pour la reconnaître même sans les couleurs). */
 private fun answerShape(index: Int): Shape {
     if (index == 0) {
         return TriangleShape
@@ -406,7 +383,6 @@ private fun answerShape(index: Int): Shape {
     return RectangleShape
 }
 
-/** Fin du duel : le résultat en grand, les deux scores, les pièces gagnées, puis « Rejouer » et « Retour ». */
 @Composable
 private fun ResultScreen(
     result: DuelFinalResult,
@@ -431,7 +407,6 @@ private fun ResultScreen(
             .padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        // weight : le résultat occupe tout l'espace au-dessus des deux boutons, centré.
         Column(
             modifier = Modifier
                 .weight(1f)

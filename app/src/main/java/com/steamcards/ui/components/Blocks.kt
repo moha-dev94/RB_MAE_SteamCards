@@ -31,12 +31,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-/**
- * Les petites briques communes à plusieurs écrans (Accueil, Boutique, Duel, Album).
- * Toutes sans état : elles affichent ce qu'on leur donne.
- */
-
-/** Une fiche cartonnée : fond « surface », bordure fine, coins arrondis, contenu en colonne. */
 @Composable
 fun InfoCard(
     modifier: Modifier = Modifier,
@@ -56,7 +50,6 @@ fun InfoCard(
     }
 }
 
-/** Une pièce : un rond rouge avec l'icône de monnaie. */
 @Composable
 fun CoinIcon(size: Dp) {
     Box(
@@ -74,7 +67,6 @@ fun CoinIcon(size: Dp) {
     }
 }
 
-/** Pastille « (pièce) 500 » : le solde du joueur, en haut à droite de la Boutique. */
 @Composable
 fun CoinChip(coins: Int, modifier: Modifier = Modifier) {
     Surface(
@@ -99,10 +91,6 @@ fun CoinChip(coins: Int, modifier: Modifier = Modifier) {
     }
 }
 
-/**
- * Une rangée de `total` petites barres, dont les `filled` premières sont colorées.
- * Sert pour les paquets gratuits restants (3 sur 5) et l'avancement du duel (question 2 sur 5).
- */
 @Composable
 fun StockBar(
     filled: Int,
@@ -129,7 +117,6 @@ fun StockBar(
     }
 }
 
-/** Un petit titre de section en capitales espacées, ex. « ACHETER AVEC DES PIÈCES ». */
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
     Text(

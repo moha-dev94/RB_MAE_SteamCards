@@ -7,7 +7,6 @@ import org.junit.Test
 import kotlin.random.Random
 
 class PackDrawerTest {
-
     private val catalog = List(1000) { index -> sampleCard(appId = index + 1) }
 
     @Test
@@ -39,7 +38,6 @@ class PackDrawerTest {
 
     @Test
     fun duplicates_arePossible() {
-        // Catalogue d'un seul jeu : les 5 cartes sont forcément ce jeu (5 exemplaires = 4 doublons).
         val pack = PackDrawer.drawPack(listOf(sampleCard(appId = 730)))
 
         assertEquals(List(5) { 730 }, pack.map { it.appId })

@@ -14,9 +14,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-@OptIn(ExperimentalCoroutinesApi::class) // advanceUntilIdle() est marqué « expérimental »
+@OptIn(ExperimentalCoroutinesApi::class)
 class ShopViewModelTest {
-
     @get:Rule
     val mainDispatcherRule = MainDispatcherRule()
 
@@ -25,7 +24,6 @@ class ShopViewModelTest {
 
     private fun createViewModel() = ShopViewModel(collectionRepository, playerRepository)
 
-    /** Vérifie que l'écran affiche l'erreur attendue. */
     private fun assertError(viewModel: ShopViewModel, messageRes: Int, canRetry: Boolean) {
         val state = viewModel.uiState.value
         assertEquals(PackStatus.ERROR, state.packStatus)
@@ -49,7 +47,7 @@ class ShopViewModelTest {
         viewModel.onOpenFreePack()
         advanceUntilIdle()
         assertError(viewModel, R.string.shop_free_pack_taken, canRetry = false)
-        assertEquals(5, collectionRepository.payments.size) // le 6e clic n'a rien demandé
+        assertEquals(5, collectionRepository.payments.size)
     }
 
     @Test
@@ -87,13 +85,13 @@ class ShopViewModelTest {
         viewModel.onOpenFreePack()
         advanceUntilIdle()
         assertError(viewModel, R.string.shop_network_error, canRetry = true)
-        assertTrue(viewModel.uiState.value.isFreePackAvailable) // rien n'a été consommé
+        assertTrue(viewModel.uiState.value.isFreePackAvailable)
 
         collectionRepository.isNetworkAvailable = true
         viewModel.onRetry()
         advanceUntilIdle()
         assertEquals(PackStatus.OPENED, viewModel.uiState.value.packStatus)
-        assertEquals(listOf(PackPayment.FREE, PackPayment.FREE), collectionRepository.payments) // même paiement réessayé
+        assertEquals(listOf(PackPayment.FREE, PackPayment.FREE), collectionRepository.payments)
     }
 
     @Test
@@ -128,7 +126,7 @@ class ShopViewModelTest {
 
     @Test
     fun bigPack_notEnoughCoins_showsMessageWithoutCallingRepository() = runTest {
-        playerRepository.player.value = playerRepository.player.value.copy(coins = 150) // assez pour un Classique, pas pour un Grand
+        playerRepository.player.value = playerRepository.player.value.copy(coins = 150)
         val viewModel = createViewModel()
         advanceUntilIdle()
 

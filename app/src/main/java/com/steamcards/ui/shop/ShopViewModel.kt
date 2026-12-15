@@ -17,59 +17,41 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
-/** Où en est l'ouverture du paquet. */
 enum class PackStatus {
-    /** Aucun paquet ouvert pour l'instant. */
     IDLE,
 
-    /** Appels au Store en cours. */
     OPENING,
 
-    /** Le paquet est ouvert : ses cartes sont dans packCards. */
     OPENED,
 
-    /** Erreur : le message est dans errorMessageRes. */
     ERROR,
 }
 
 data class ShopUiState(
     val coins: Int = 0,
     val isFreePackAvailable: Boolean = false,
-    /** Paquets gratuits encore disponibles (0 à 5). */
     val nbFreePacksLeft: Int = 0,
-    /** Heure à laquelle les paquets gratuits reviennent (millisecondes depuis 1970). */
     val nextFreePacksAt: Long = 0,
     val packStatus: PackStatus = PackStatus.IDLE,
-    /** Les 5 cartes du dernier paquet ouvert (utilisé quand packStatus = OPENED). */
     val packCards: List<GameCard> = emptyList(),
-    /** Change à chaque paquet : l'écran s'en sert pour rejouer l'animation de retournement. */
     val packNumber: Int = 0,
-    /** Message à afficher, texte de strings.xml (utilisé quand packStatus = ERROR). */
     @StringRes val errorMessageRes: Int = 0,
-    /** true = afficher le bouton « Réessayer » avec le message d'erreur. */
     val canRetry: Boolean = false,
 )
 
-/**
- * ViewModel de la boutique : vérifie que le joueur peut payer, lance l'ouverture
- * via le repository, et traduit le résultat en état d'écran.
- */
 @HiltViewModel
 class ShopViewModel @Inject constructor(
     private val collectionRepository: CollectionRepository,
     playerRepository: PlayerRepository,
 ) : ViewModel() {
-
     private val _uiState = MutableStateFlow(ShopUiState())
     val uiState: StateFlow<ShopUiState> = _uiState.asStateFlow()
 
-    /** Le dernier mode de paiement tenté, pour que « Réessayer » refasse la même chose. */
     private var lastPayment: PackPayment? = null
     private var nbOpenedPacks = 0
 
     init {
         viewModelScope.launch {
-            // Le solde et le paquet gratuit se mettent à jour tout seuls après chaque ouverture.
             playerRepository.observePlayer().collect { player ->
                 _uiState.value = _uiState.value.copy(
                     coins = player.coins,
@@ -89,26 +71,22 @@ class ShopViewModel @Inject constructor(
         openPack(PackPayment.FREE)
     }
 
-    /** Paquet Classique : 5 cartes. */
     fun onBuyPack() {
         buyWithCoins(PackPayment.COINS)
     }
 
-    /** Grand paquet : 10 cartes. */
     fun onBuyBigPack() {
         buyWithCoins(PackPayment.BIG)
     }
 
-    /** Bouton « Retour à la boutique » sous un paquet ouvert : on revient aux offres. */
     fun onBackToShop() {
         if (_uiState.value.packStatus == PackStatus.OPENING) {
-            return // on ne quitte pas pendant l'ouverture
+            return
         }
         _uiState.value = _uiState.value.copy(packStatus = PackStatus.IDLE)
     }
 
     private fun buyWithCoins(payment: PackPayment) {
-        // Vérification avant tout appel réseau : inutile d'interroger le Store si le joueur ne peut pas payer.
         if (_uiState.value.coins < CardRules.priceFor(payment)) {
             showError(R.string.shop_not_enough_coins, canRetry = false)
             return
@@ -119,14 +97,14 @@ class ShopViewModel @Inject constructor(
     fun onRetry() {
         val payment = lastPayment
         if (payment == null) {
-            return // aucun paquet n'a encore été tenté
+            return
         }
         openPack(payment)
     }
 
     private fun openPack(payment: PackPayment) {
         if (_uiState.value.packStatus == PackStatus.OPENING) {
-            return // évite un double clic
+            return
         }
         lastPayment = payment
         _uiState.value = _uiState.value.copy(packStatus = PackStatus.OPENING)
@@ -147,7 +125,6 @@ class ShopViewModel @Inject constructor(
         }
     }
 
-    /** Traduit l'erreur du repository en message pour le joueur. */
     private fun showErrorFor(e: Throwable?, payment: PackPayment) {
         if (e is PaymentRefusedException && payment == PackPayment.FREE) {
             showError(R.string.shop_free_pack_taken, canRetry = false)

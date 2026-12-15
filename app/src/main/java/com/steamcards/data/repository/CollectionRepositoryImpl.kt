@@ -28,24 +28,18 @@ class CollectionRepositoryImpl @Inject constructor(
     private val ownedCardDao: OwnedCardDao,
     private val playerDao: PlayerDao,
     private val transactionRunner: TransactionRunner,
+    private val currentAccount: CurrentAccount,
     private val clock: Clock,
     private val random: Random,
 ) : CollectionRepository {
-
     override fun observeAlbum(): Flow<List<OwnedCard>> {
-        // map : à chaque changement de l'album en base, on convertit les lignes en cartes.
-        return ownedCardDao.observeAlbum().map { rows -> ownedCardsFrom(rows) }
+        return ownedCardDao.observeAlbum(currentAccount.username).map { rows -> ownedCardsFrom(rows) }
     }
 
     override fun observeNbCards(): Flow<Int> {
-        return ownedCardDao.observeNbDistinctCards()
+        return ownedCardDao.observeNbDistinctCards(currentAccount.username)
     }
 
-    /**
-     * Ouverture d'un paquet, dans cet ordre :
-     * 1. tirer 5 jeux ; 2. demander leur fiche au Store, un jeu après l'autre ;
-     * 3. seulement si tout a réussi : payer et enregistrer, dans une seule transaction.
-     */
     override suspend fun openPack(payment: PackPayment): Result<List<GameCard>> {
         val catalog = gameCardsFrom(gameDao.getAllGames())
         if (catalog.isEmpty()) {
@@ -54,8 +48,6 @@ class CollectionRepositoryImpl @Inject constructor(
 
         val drawnCards = PackDrawer.drawPack(catalog, random, CardRules.nbCardsFor(payment))
         try {
-            // Une seule demande au Store par jeu, même si le jeu est tiré plusieurs fois.
-            // LinkedHashMap garde l'ordre d'ajout.
             val detailedCardsById = LinkedHashMap<Int, GameCard>()
             for (card in drawnCards) {
                 if (!detailedCardsById.containsKey(card.appId)) {
@@ -65,7 +57,6 @@ class CollectionRepositoryImpl @Inject constructor(
 
             savePack(payment, drawnCards, detailedCardsById.values)
 
-            // Les 5 cartes du paquet, dans l'ordre du tirage, avec leur description et leur image.
             val packCards = ArrayList<GameCard>()
             for (card in drawnCards) {
                 val detailedCard = detailedCardsById[card.appId]
@@ -75,7 +66,7 @@ class CollectionRepositoryImpl @Inject constructor(
             }
             return Result.success(packCards)
         } catch (e: IOException) {
-            return Result.failure(e) // pas de réseau, ou fiche indisponible : rien n'a été débité
+            return Result.failure(e)
         } catch (e: HttpException) {
             return Result.failure(e)
         } catch (e: SerializationException) {
@@ -86,8 +77,7 @@ class CollectionRepositoryImpl @Inject constructor(
     }
 
     override fun observeQuantity(appId: Int): Flow<Int> {
-        // map : la base renvoie null si le jeu n'est pas dans l'album ; on le traduit par 0 exemplaire.
-        return ownedCardDao.observeQuantity(appId).map { quantity ->
+        return ownedCardDao.observeQuantity(currentAccount.username, appId).map { quantity ->
             if (quantity == null) {
                 0
             } else {
@@ -98,19 +88,16 @@ class CollectionRepositoryImpl @Inject constructor(
 
     override suspend fun sellDuplicate(card: GameCard): Boolean {
         var isSold = false
-        // Transaction : impossible de retirer l'exemplaire sans créditer les pièces (ou l'inverse).
         transactionRunner.runInTransaction {
-            // La requête refuse elle-même de vendre le dernier exemplaire.
-            val nbRemoved = ownedCardDao.removeOneDuplicate(card.appId)
+            val nbRemoved = ownedCardDao.removeOneDuplicate(currentAccount.username, card.appId)
             if (nbRemoved == 1) {
-                playerDao.addCoins(CardRules.sellPrice(card.rarity))
+                playerDao.addCoins(currentAccount.username, CardRules.sellPrice(card.rarity))
                 isSold = true
             }
         }
         return isSold
     }
 
-    /** Demande au Store la description et l'image du jeu ; exception si la fiche est absente. */
     private suspend fun withStoreDetails(card: GameCard): GameCard {
         val response = steamStoreApi.getAppDetails(card.appId)[card.appId.toString()]
         if (response == null || !response.success) {
@@ -131,23 +118,20 @@ class CollectionRepositoryImpl @Inject constructor(
         return card.copy(shortDescription = decodeHtmlEntities(description), headerImageUrl = imageUrl)
     }
 
-    /** Paiement + enregistrement : tout ou rien grâce à la transaction. */
     private suspend fun savePack(
         payment: PackPayment,
         drawnCards: List<GameCard>,
         detailedCards: Collection<GameCard>,
     ) {
         transactionRunner.runInTransaction {
-            // Les requêtes de paiement vérifient elles-mêmes le solde / la date (voir PlayerDao).
             val isPaid: Boolean
             if (payment == PackPayment.FREE) {
                 val currentPeriod = CardRules.freePackPeriodAt(clock.millis())
-                isPaid = playerDao.takeFreePack(currentPeriod, CardRules.FREE_PACKS_PER_PERIOD) == 1
+                isPaid = playerDao.takeFreePack(currentAccount.username, currentPeriod, CardRules.FREE_PACKS_PER_PERIOD) == 1
             } else {
-                isPaid = playerDao.spendCoins(CardRules.priceFor(payment)) == 1
+                isPaid = playerDao.spendCoins(currentAccount.username, CardRules.priceFor(payment)) == 1
             }
 
-            // Lancer une exception ici annule la transaction : aucune carte n'est ajoutée.
             if (!isPaid) {
                 throw PaymentRefusedException()
             }
@@ -155,13 +139,12 @@ class CollectionRepositoryImpl @Inject constructor(
             for (card in detailedCards) {
                 val description = card.shortDescription
                 val imageUrl = card.headerImageUrl
-                // Jamais null ici : withStoreDetails a déjà rempli les deux champs.
                 if (description != null && imageUrl != null) {
                     gameDao.updateStoreDetails(card.appId, description, imageUrl)
                 }
             }
             for (card in drawnCards) {
-                ownedCardDao.addCard(card.appId, clock.millis())
+                ownedCardDao.addCard(currentAccount.username, card.appId, clock.millis())
             }
         }
     }

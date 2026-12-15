@@ -48,25 +48,14 @@ import com.steamcards.domain.model.Rarity
 import com.steamcards.ui.theme.SteamCardsTheme
 import com.steamcards.ui.theme.rarityColor
 
-/** Les images d'en-tête Steam font 460 × 215 pixels. */
 private const val HEADER_IMAGE_RATIO = 460f / 215f
 
-/** Durée d'un passage du reflet holographique (il est hors de la carte une partie du temps : ça fait une pause). */
 private const val SHINE_DURATION_MILLIS = 3000
 
-/** Durée d'un tour de la bordure dorée des Légendaires. */
 private const val GOLD_BORDER_DURATION_MILLIS = 2000
 
-/** Couleur claire de la bordure dorée, pour le reflet qui la parcourt. */
 private val LightGold = Color(0xFFFFF1B5)
 
-/**
- * Une carte affichée comme une fiche cartonnée : image du jeu, nom en serif, développeur,
- * puissance en chiffres monospace et tampon de rareté dans le coin.
- *
- * Nommée GameCardView et pas GameCard pour ne pas la confondre avec le modèle métier GameCard.
- * Composable sans état : elle affiche la carte qu'on lui donne, rien de plus.
- */
 @Composable
 fun GameCardView(card: GameCard, modifier: Modifier = Modifier) {
     OutlinedCard(
@@ -75,11 +64,9 @@ fun GameCardView(card: GameCard, modifier: Modifier = Modifier) {
         colors = CardDefaults.outlinedCardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
     ) {
-        // Box : superpose les effets et le tampon de rareté par-dessus le contenu de la fiche.
         Box {
             CardContent(card)
 
-            // Reflet holographique sur les Épiques et les Légendaires.
             if (card.rarity == Rarity.EPIC || card.rarity == Rarity.LEGENDARY) {
                 HoloShine(Modifier.matchParentSize())
             }
@@ -91,7 +78,6 @@ fun GameCardView(card: GameCard, modifier: Modifier = Modifier) {
                     .padding(8.dp),
             )
 
-            // Bordure dorée animée, seulement pour les Légendaires.
             if (card.rarity == Rarity.LEGENDARY) {
                 GoldBorder(color = rarityColor(Rarity.LEGENDARY), modifier = Modifier.matchParentSize())
             }
@@ -99,15 +85,12 @@ fun GameCardView(card: GameCard, modifier: Modifier = Modifier) {
     }
 }
 
-/** Image, nom, développeur et puissance, les uns sous les autres. */
 @Composable
 private fun CardContent(card: GameCard) {
     Column {
-        // Coil télécharge l'image en arrière-plan et la garde en cache.
-        // Tant qu'elle n'est pas là (ou sans réseau), on voit le fond gris de la zone.
         AsyncImage(
             model = card.headerImageUrl,
-            contentDescription = null, // le nom du jeu est écrit juste en dessous
+            contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
                 .fillMaxWidth()
@@ -137,15 +120,9 @@ private fun CardContent(card: GameCard) {
     }
 }
 
-/**
- * Une bande de lumière blanche, en diagonale, qui traverse la carte de gauche à droite en boucle.
- * La valeur animée n'est lue que dans le Canvas : seul le dessin est refait à chaque image,
- * pas toute la carte.
- */
 @Composable
 private fun HoloShine(modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "reflet holographique")
-    // 0 = bande loin à gauche de la carte ; 1 = bande loin à droite.
     val progress by transition.animateFloat(
         initialValue = 0f,
         targetValue = 1f,
@@ -155,8 +132,6 @@ private fun HoloShine(modifier: Modifier = Modifier) {
 
     Canvas(modifier = modifier) {
         val bandWidth = size.width * 0.4f
-        // La bande part de 2 largeurs à gauche et finit 2 largeurs à droite :
-        // elle n'est visible qu'au milieu du trajet, le reste du temps sert de pause.
         val bandStart = -2f * size.width + progress * 4f * size.width
         val shine = Brush.linearGradient(
             colors = listOf(Color.Transparent, Color.White.copy(alpha = 0.35f), Color.Transparent),
@@ -167,7 +142,6 @@ private fun HoloShine(modifier: Modifier = Modifier) {
     }
 }
 
-/** Un contour doré parcouru par un reflet plus clair, qui tourne en boucle. */
 @Composable
 private fun GoldBorder(color: Color, modifier: Modifier = Modifier) {
     val transition = rememberInfiniteTransition(label = "bordure dorée")
@@ -180,7 +154,6 @@ private fun GoldBorder(color: Color, modifier: Modifier = Modifier) {
 
     Canvas(modifier = modifier) {
         val strokeWidth = 3.dp.toPx()
-        // Le dégradé glisse de toute la largeur de la carte ; TileMode.Mirror le répète sans coupure.
         val shift = progress * size.width * 2f
         val gold = Brush.linearGradient(
             colors = listOf(color, LightGold, color),
@@ -188,7 +161,6 @@ private fun GoldBorder(color: Color, modifier: Modifier = Modifier) {
             end = Offset(shift, size.height),
             tileMode = TileMode.Mirror,
         )
-        // Le trait est centré sur le bord : on le décale d'une demi-épaisseur pour qu'il reste dans la carte.
         drawRoundRect(
             brush = gold,
             topLeft = Offset(strokeWidth / 2f, strokeWidth / 2f),
@@ -199,7 +171,6 @@ private fun GoldBorder(color: Color, modifier: Modifier = Modifier) {
     }
 }
 
-/** La puissance, en chiffres monospace comme une cote de bibliothèque. */
 @Composable
 private fun PowerLine(power: Int) {
     Row(
@@ -217,7 +188,6 @@ private fun PowerLine(power: Int) {
     }
 }
 
-/** Carte d'exemple pour les aperçus (pas d'image : Coil ne télécharge rien dans l'aperçu). */
 private val previewCard = GameCard(
     appId = 730,
     name = "Counter-Strike 2",
