@@ -182,9 +182,9 @@ Chaque requête porte l'en-tête `User-Agent: SteamCards/1.0 (projet etudiant)`.
 ./gradlew connectedDebugAndroidTest    # 4 tests de la base Room (émulateur ou téléphone branché)
 ```
 
-**Couverture des tests unitaires : 65 % des lignes** (JaCoCo, variante debug).
-Sont exclus du calcul : le code généré (Hilt, Room, `R`, `BuildConfig`, `ComposableSingletons`),
-les écrans `*Screen.kt` et le thème.
+**Couverture des tests unitaires : 20 % des instructions sur l'ensemble du code** (JaCoCo, variante debug).
+Ce total compte aussi l'interface Compose et le code généré (Hilt, Room), que les tests unitaires n'exécutent pas.
+Sur la logique, la couverture est de 77 à 96 % : `domain.model` 96 %, `domain.rules` 93 %, `data.mapper` 88 %, `data.repository` 77 %.
 
 | Testé | Comment |
 | --- | --- |
