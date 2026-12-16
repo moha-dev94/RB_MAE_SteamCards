@@ -52,6 +52,7 @@ class DuelViewModel @Inject constructor(
     private var albumCards: List<GameCard> = emptyList()
     private var catalog: List<GameCard> = emptyList()
     private var computerTeam: List<GameCard> = emptyList()
+    private var plannedCards: List<GameCard> = emptyList()
     private var duelState = DuelState()
 
     private val _uiState = MutableStateFlow(DuelUiState())
@@ -116,13 +117,15 @@ class DuelViewModel @Inject constructor(
 
     private fun startDuel() {
         computerTeam = DuelEngine.drawComputerTeam(catalog, random)
+        plannedCards = QuestionGenerator.planQuestionCards(teamCards, albumCards, DuelEngine.NB_QUESTIONS, random)
         duelState = DuelState()
         _uiState.value = DuelUiState(isLoading = false)
         showNextQuestion()
     }
 
     private fun showNextQuestion() {
-        val question = QuestionGenerator.generate(teamCards, albumCards, catalog, random)
+        val card = plannedCards[duelState.nbAnsweredQuestions % plannedCards.size]
+        val question = QuestionGenerator.generate(card, catalog, random)
         _uiState.value = _uiState.value.copy(
             question = question,
             questionNumber = duelState.nbAnsweredQuestions + 1,

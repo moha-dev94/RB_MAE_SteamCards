@@ -91,6 +91,21 @@ class DuelViewModelTest {
     }
 
     @Test
+    fun questions_coverTheWholeTeam_andOtherCardsOfTheAlbum() = runTest {
+        val viewModel = createViewModel()
+        advanceUntilIdle()
+
+        val askedNames = HashSet<String>()
+        repeat(DuelEngine.NB_QUESTIONS) {
+            askedNames.add(checkNotNull(viewModel.uiState.value.question).card.name)
+            answer(viewModel, correctly = true)
+        }
+
+        assertTrue(askedNames.containsAll(team.map { it.name }))
+        assertTrue("Portal 2" in askedNames)
+    }
+
+    @Test
     fun secondAnswerToSameQuestion_isIgnored() = runTest {
         val viewModel = createViewModel()
         advanceUntilIdle()
